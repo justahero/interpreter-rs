@@ -1,6 +1,8 @@
 /// Represents a single token in the token tree.
 #[derive(Debug)]
 pub struct Token {
+    /// String representation of the token kind
+    pub token_kind: String,
     /// The lexeme that is parsed
     pub lexeme: String,
     /// The start offset of the token in the line.
@@ -9,8 +11,14 @@ pub struct Token {
     pub span_end: usize,
 }
 impl Token {
-    pub(crate) fn new(lexeme: String, span_start: usize, span_end: usize) -> Self {
+    pub(crate) fn new(
+        token_kind: String,
+        lexeme: String,
+        span_start: usize,
+        span_end: usize,
+    ) -> Self {
         Self {
+            token_kind,
             lexeme,
             span_start,
             span_end,

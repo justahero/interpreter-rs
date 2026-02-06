@@ -35,6 +35,7 @@ impl<'a> Scanner<'a> {
     /// Returns the list of parsed tokens or returns an error.
     pub fn scan(self) -> Result<Vec<Token>, ScanError> {
         let mut tokens = Vec::new();
+        let source = self.lexer.source().to_string();
 
         for (token_result, span) in self.lexer.spanned() {
             let span_start = span.start;
@@ -42,8 +43,9 @@ impl<'a> Scanner<'a> {
 
             match token_result {
                 Ok(token_kind) => {
-                    let lexeme = token_kind.to_string();
-                    let token = Token::new(lexeme, span_start, span_end);
+                    let token_kind = token_kind.to_string();
+                    let lexeme = source[span_start..span_end].to_string();
+                    let token = Token::new(token_kind, lexeme, span_start, span_end);
                     tokens.push(token);
                 }
                 Err(error) => {
