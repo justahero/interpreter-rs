@@ -48,9 +48,6 @@ pub enum TokenKind {
     #[token("<=")]
     LessEqual,
 
-    #[token("false", |_| false)]
-    #[token("true", |_| true)]
-    Bool(bool),
     #[regex(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", |lex| lex.slice().parse::<f64>().unwrap())]
     Number(f64),
     #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
@@ -62,6 +59,8 @@ pub enum TokenKind {
     ClassKw,
     #[token("else")]
     ElseKw,
+    #[token("false")]
+    FalseKw,
     #[token("fun")]
     FunKw,
     #[token("for")]
@@ -80,6 +79,8 @@ pub enum TokenKind {
     SuperKw,
     #[token("this")]
     ThisKw,
+    #[token("true")]
+    TrueKw,
     #[token("var")]
     VarKw,
     #[token("while")]
@@ -91,8 +92,32 @@ pub enum TokenKind {
 }
 
 impl TokenKind {
+    /// Returns true if the token is a trivia token, e.g. comment
     pub fn is_trivia(self) -> bool {
-        todo!("")
+        matches!(self, Self::InlineComment(_) | Self::Whitespace(_))
+    }
+
+    /// Returns true if the token kind is a keyword
+    pub fn is_keyword(self) -> bool {
+        matches!(
+            self,
+            Self::AndKw
+                | Self::ClassKw
+                | Self::ElseKw
+                | Self::FalseKw
+                | Self::FunKw
+                | Self::ForKw
+                | Self::IfKw
+                | Self::NilKw
+                | Self::OrKw
+                | Self::PrintKw
+                | Self::ReturnKw
+                | Self::SuperKw
+                | Self::ThisKw
+                | Self::TrueKw
+                | Self::VarKw
+                | Self::WhileKw
+        )
     }
 }
 
@@ -105,6 +130,9 @@ mod tests {
     #[test]
     fn scan_comment() {
         let mut lexer = TokenKind::lexer("// hello");
-        assert_eq!(lexer.next(), Some(Ok(TokenKind::InlineComment("// hello".to_string()))));
+        assert_eq!(
+            lexer.next(),
+            Some(Ok(TokenKind::InlineComment("// hello".to_string())))
+        );
     }
 }
