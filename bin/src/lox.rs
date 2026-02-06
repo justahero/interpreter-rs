@@ -42,7 +42,10 @@ fn run_prompt() -> anyhow::Result<()> {
             return Ok(());
         }
 
-        run(&buffer)?;
+        // ignore errors on a single line
+        if let Err(error) = run(&buffer) {
+            eprintln!("Error: {error}");
+        }
     }
 }
 
