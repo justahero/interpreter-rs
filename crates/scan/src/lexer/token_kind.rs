@@ -1,12 +1,39 @@
-use logos::Logos;
+use logos::{Logos, Skip};
 
-// TODO: maybe parse Number & String outside this
+/// To keep the current line as extra field in lexer.
+#[derive(Default, Debug)]
+pub struct Extra {
+    line: u32,
+}
+
+impl Extra {
+    pub fn new() -> Self {
+        Self { line: 0 }
+    }
+}
+
+/// Called when a newline (`\n`) appears while scanning, increases the line number.
+fn newline_callback(lexer: &mut logos::Lexer<TokenKind>) -> Skip {
+    lexer.extras.line += 1;
+    Skip
+}
+
+#[derive(Debug, PartialEq, Clone, Default)]
+pub enum LexerError {
+    UnknownToken(String),
+    #[default]
+    Other,
+}
+
 #[derive(Logos, Debug, Clone, PartialEq)]
+#[logos(error = LexerError)]
 #[logos(utf8 = true)]
+#[logos(extras = Extra)]
+#[logos(skip(r"\n", newline_callback))]
 pub enum TokenKind {
     #[regex(r"//(.*)$", |s| s.slice().to_owned(), allow_greedy = true)]
     InlineComment(String),
-    #[regex(r"[ \t\n\r]+", |s| s.slice().to_owned())]
+    #[regex(r"[ \t\r]+", |s| s.slice().to_owned())]
     Whitespace(String),
     #[token("(")]
     LeftParen,
@@ -52,6 +79,7 @@ pub enum TokenKind {
     Number(f64),
     #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
     String(String),
+    Identifier(String),
 
     #[token("and")]
     AndKw,
@@ -125,14 +153,21 @@ impl TokenKind {
 mod tests {
     use logos::Logos;
 
-    use crate::TokenKind;
+    use crate::{TokenKind, lexer::token_kind::Extra};
 
     #[test]
     fn scan_comment() {
-        let mut lexer = TokenKind::lexer("// hello");
+        let mut lexer = TokenKind::lexer_with_extras("// hello", Extra::new());
         assert_eq!(
             lexer.next(),
             Some(Ok(TokenKind::InlineComment("// hello".to_string())))
         );
+    }
+
+    #[test]
+    fn scan_unknown_token() {
+        let mut lexer = TokenKind::lexer("::");
+        let result = lexer.next();
+        dbg!(&result);
     }
 }

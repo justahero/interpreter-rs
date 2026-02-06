@@ -50,6 +50,6 @@ fn run_prompt() -> anyhow::Result<()> {
 }
 
 fn run(source: &str) -> anyhow::Result<()> {
-    let scanner = Scanner::new();
+    let scanner = Scanner::new(source);
     Ok(())
 }

@@ -1,6 +1,7 @@
 use crate::TokenKind;
 
 /// Represents a single token in the token tree.
+#[derive(Debug)]
 pub struct Token {
     /// The parsed token.
     pub token_kind: TokenKind,
@@ -12,4 +13,8 @@ pub struct Token {
     pub offset_start: u32,
     /// The end offset of the token in the line.
     pub offset_end: u32,
+}
+
+impl Token {
+    
 }

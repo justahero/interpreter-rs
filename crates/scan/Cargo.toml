@@ -9,3 +9,4 @@ version.workspace = true
 
 [dependencies]
 logos = "0.16.1"
+thiserror = "2"
