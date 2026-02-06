@@ -1,0 +1,7 @@
+[package]
+name = "interpreter-e2e-tests"
+publish = false
+
+description = "The end-to-end test suite with a lot of lox examples to cover the language."
+
+[dependencies]
