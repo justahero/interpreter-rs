@@ -1,14 +1,25 @@
 use logos::Logos;
-use thiserror::Error;
 
-use crate::{Token, TokenKind};
+use crate::{Token, lexer::Extra, lexer::TokenKind};
 
-#[derive(Debug, Error)]
-pub enum ScanError {
-    #[error("Unknown token found: {0}")]
-    UnknownToken(String),
+#[derive(Debug)]
+pub struct ScanError {
+    pub message: String,
+    pub span_start: usize,
+    pub span_end: usize,
 }
 
+impl ScanError {
+    pub fn new(message: String, span_start: usize, span_end: usize) -> Self {
+        Self {
+            message,
+            span_start,
+            span_end,
+        }
+    }
+}
+
+/// Interface around `logos::Lexer` to scan & tokenize input.
 pub struct Scanner<'a> {
     lexer: logos::Lexer<'a, TokenKind>,
 }
@@ -17,7 +28,7 @@ impl<'a> Scanner<'a> {
     /// Receives the input.
     pub fn new(input: &'a str) -> Self {
         Self {
-            lexer: TokenKind::lexer(input),
+            lexer: TokenKind::lexer_with_extras(input, Extra::new()),
         }
     }
 
@@ -25,10 +36,19 @@ impl<'a> Scanner<'a> {
     pub fn scan(self) -> Result<Vec<Token>, ScanError> {
         let mut tokens = Vec::new();
 
-        for (token, span) in self.lexer.spanned() {
-            match token {
-                Ok(token) => todo!(""),
-                Err(_) => todo!(),
+        for (token_result, span) in self.lexer.spanned() {
+            let span_start = span.start;
+            let span_end = span.end;
+
+            match token_result {
+                Ok(token_kind) => {
+                    let lexeme = "hello".to_string();
+                    let token = Token::new(token_kind.clone(), lexeme, span_start, span_end);
+                    tokens.push(token);
+                }
+                Err(error) => {
+                    return Err(ScanError::new(error.to_string(), span_start, span_end));
+                }
             }
         }
 
@@ -36,19 +56,16 @@ impl<'a> Scanner<'a> {
     }
 }
 
-impl<'a> Iterator for Scanner<'a> {
-    type Item = Token;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if let Some(token_kind) = self.lexer.next() {
-        }
-
-        todo!()
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use crate::Scanner;
+
     #[test]
-    fn scans_source() {}
+    fn scans_source() {
+        let source = r#"var language = "lox";\nprint "hello world";"#;
+        let scanner = Scanner::new(source);
+        let result = scanner.scan();
+
+        assert!(result.is_ok());
+    }
 }

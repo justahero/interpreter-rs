@@ -1,9 +1,10 @@
 use logos::{Logos, Skip};
+use thiserror::Error;
 
 /// To keep the current line as extra field in lexer.
-#[derive(Default, Debug)]
-pub struct Extra {
-    line: u32,
+#[derive(Default, Debug, Copy, Clone)]
+pub(crate) struct Extra {
+    pub line: usize,
 }
 
 impl Extra {
@@ -18,9 +19,9 @@ fn newline_callback(lexer: &mut logos::Lexer<TokenKind>) -> Skip {
     Skip
 }
 
-#[derive(Debug, PartialEq, Clone, Default)]
+#[derive(Debug, PartialEq, Clone, Default, Error)]
 pub enum LexerError {
-    UnknownToken(String),
+    #[error("Unknown error occurred")]
     #[default]
     Other,
 }
@@ -30,8 +31,8 @@ pub enum LexerError {
 #[logos(utf8 = true)]
 #[logos(extras = Extra)]
 #[logos(skip(r"\n", newline_callback))]
-pub enum TokenKind {
-    #[regex(r"//(.*)$", |s| s.slice().to_owned(), allow_greedy = true)]
+pub(crate) enum TokenKind {
+    #[regex(r"\/\/(.*)[^\n]", |s| s.slice().to_owned(), allow_greedy = true)]
     InlineComment(String),
     #[regex(r"[ \t\r]+", |s| s.slice().to_owned())]
     Whitespace(String),
@@ -119,6 +120,7 @@ pub enum TokenKind {
     Eof,
 }
 
+#[allow(dead_code)]
 impl TokenKind {
     /// Returns true if the token is a trivia token, e.g. comment
     pub fn is_trivia(self) -> bool {
@@ -153,7 +155,7 @@ impl TokenKind {
 mod tests {
     use logos::Logos;
 
-    use crate::{TokenKind, lexer::token_kind::Extra};
+    use crate::{lexer::TokenKind, lexer::token_kind::Extra};
 
     #[test]
     fn scan_comment() {
@@ -169,5 +171,10 @@ mod tests {
         let mut lexer = TokenKind::lexer("::");
         let result = lexer.next();
         dbg!(&result);
+    }
+
+    #[test]
+    fn is_trivia() {
+        assert!(TokenKind::InlineComment("bla".to_string()).is_trivia());
     }
 }
