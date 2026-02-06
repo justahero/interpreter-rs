@@ -1,0 +1,10 @@
+[package]
+name = "interpreter-scan"
+
+# "inherit" main workspace properties
+authors.workspace = true
+edition.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
