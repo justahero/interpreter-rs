@@ -4,7 +4,7 @@ use crate::lexer::TokenKind;
 #[derive(Debug)]
 pub struct Token {
     /// The parsed token.
-    pub token_kind: TokenKind,
+    token_kind: TokenKind,
     /// The lexeme that is parsed
     pub lexeme: String,
     /// The start offset of the token in the line.

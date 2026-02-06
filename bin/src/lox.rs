@@ -1,3 +1,4 @@
+use ariadne::{ColorGenerator, Label, Report, ReportKind, Source};
 use clap::Parser;
 use interpreter_scan::Scanner;
 
@@ -25,7 +26,7 @@ fn main() -> anyhow::Result<()> {
 
 fn run_file(filename: &str) -> anyhow::Result<()> {
     let content = std::fs::read_to_string(filename)?;
-    run(&content)
+    run(&content, filename)
 }
 
 fn run_prompt() -> anyhow::Result<()> {
@@ -43,13 +44,36 @@ fn run_prompt() -> anyhow::Result<()> {
         }
 
         // ignore errors on a single line
-        if let Err(error) = run(&buffer) {
+        if let Err(error) = run(&buffer, "prompt") {
             eprintln!("Error: {error}");
         }
     }
 }
 
-fn run(source: &str) -> anyhow::Result<()> {
+fn run(source: &str, filename: &str) -> anyhow::Result<()> {
     let scanner = Scanner::new(source);
+    match scanner.scan() {
+        Ok(_tokens) => {
+            println!("Successfully parsed tokens.");
+        }
+        Err(error) => {
+            let mut colors = ColorGenerator::new();
+            let a = colors.next();
+
+            let error_span = error.span_start..error.span_end;
+            let label = Label::new((filename, error_span))
+                .with_message(error.message)
+                .with_color(a);
+
+            Report::build(ReportKind::Error, (filename, 1..1))
+                .with_code(3)
+                .with_message("Scan error")
+                .with_label(label)
+                .with_note(format!("Unknown identifier found"))
+                .finish()
+                .eprint((filename, Source::from(source)))
+                .unwrap();
+        }
+    }
     Ok(())
 }
