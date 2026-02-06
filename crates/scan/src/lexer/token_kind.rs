@@ -1,23 +1,5 @@
-use logos::{Logos, Skip};
+use logos::Logos;
 use thiserror::Error;
-
-/// To keep the current line as extra field in lexer.
-#[derive(Default, Debug, Copy, Clone)]
-pub(crate) struct Extra {
-    pub line: usize,
-}
-
-impl Extra {
-    pub fn new() -> Self {
-        Self { line: 0 }
-    }
-}
-
-/// Called when a newline (`\n`) appears while scanning, increases the line number.
-fn newline_callback(lexer: &mut logos::Lexer<TokenKind>) -> Skip {
-    lexer.extras.line += 1;
-    Skip
-}
 
 #[derive(Debug, PartialEq, Clone, Default, Error)]
 pub enum LexerError {
@@ -29,13 +11,13 @@ pub enum LexerError {
 #[derive(Logos, Debug, Clone, PartialEq)]
 #[logos(error = LexerError)]
 #[logos(utf8 = true)]
-#[logos(extras = Extra)]
-#[logos(skip(r"\n", newline_callback))]
 pub(crate) enum TokenKind {
     #[regex(r"\/\/(.*)[^\n]", |s| s.slice().to_owned(), allow_greedy = true)]
     InlineComment(String),
     #[regex(r"[ \t\r]+", |s| s.slice().to_owned())]
     Whitespace(String),
+    #[regex(r"\n")]
+    NewLine,
     #[token("(")]
     LeftParen,
     #[token(")")]
@@ -158,11 +140,11 @@ impl std::fmt::Display for TokenKind {
 mod tests {
     use logos::Logos;
 
-    use crate::{lexer::TokenKind, lexer::token_kind::Extra};
+    use crate::lexer::TokenKind;
 
     #[test]
     fn scan_comment() {
-        let mut lexer = TokenKind::lexer_with_extras("// hello", Extra::new());
+        let mut lexer = TokenKind::lexer("// hello\n var language = \"los\"");
         assert_eq!(
             lexer.next(),
             Some(Ok(TokenKind::InlineComment("// hello".to_string())))

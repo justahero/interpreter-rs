@@ -67,9 +67,8 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
 
             Report::build(ReportKind::Error, (filename, 1..1))
                 .with_code(3)
-                .with_message("Scan error")
+                .with_message("Scanner error")
                 .with_label(label)
-                .with_note(format!("Unknown identifier found"))
                 .finish()
                 .eprint((filename, Source::from(source)))
                 .unwrap();
