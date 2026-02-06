@@ -21,7 +21,7 @@ fn newline_callback(lexer: &mut logos::Lexer<TokenKind>) -> Skip {
 
 #[derive(Debug, PartialEq, Clone, Default, Error)]
 pub enum LexerError {
-    #[error("Unknown error occurred")]
+    #[error("Unknown syntax found")]
     #[default]
     Other,
 }
@@ -76,12 +76,6 @@ pub(crate) enum TokenKind {
     #[token("<=")]
     LessEqual,
 
-    #[regex(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", |lex| lex.slice().parse::<f64>().unwrap())]
-    Number(f64),
-    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
-    String(String),
-    Identifier(String),
-
     #[token("and")]
     AndKw,
     #[token("class")]
@@ -115,9 +109,12 @@ pub(crate) enum TokenKind {
     #[token("while")]
     WhileKw,
 
-    Error,
-    #[doc = r"Marker token to indicate end of input."]
-    Eof,
+    #[regex(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", |lex| lex.slice().parse::<f64>().unwrap())]
+    Number(f64),
+    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
+    String(String),
+    #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
+    Identifier(String),
 }
 
 #[allow(dead_code)]
@@ -148,6 +145,12 @@ impl TokenKind {
                 | Self::VarKw
                 | Self::WhileKw
         )
+    }
+}
+
+impl std::fmt::Display for TokenKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
     }
 }
 

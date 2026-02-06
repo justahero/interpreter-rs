@@ -1,5 +1,5 @@
 mod lexer;
 mod scanner;
 
-pub use lexer::{Lexer, Token};
+pub use lexer::Token;
 pub use scanner::Scanner;

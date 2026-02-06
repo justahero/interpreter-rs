@@ -42,8 +42,8 @@ impl<'a> Scanner<'a> {
 
             match token_result {
                 Ok(token_kind) => {
-                    let lexeme = "hello".to_string();
-                    let token = Token::new(token_kind.clone(), lexeme, span_start, span_end);
+                    let lexeme = token_kind.to_string();
+                    let token = Token::new(lexeme, span_start, span_end);
                     tokens.push(token);
                 }
                 Err(error) => {
