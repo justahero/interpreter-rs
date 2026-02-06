@@ -102,12 +102,12 @@ pub(crate) enum TokenKind {
 #[allow(dead_code)]
 impl TokenKind {
     /// Returns true if the token is a trivia token, e.g. comment
-    pub fn is_trivia(self) -> bool {
+    pub fn is_trivia(&self) -> bool {
         matches!(self, Self::InlineComment(_) | Self::Whitespace(_))
     }
 
     /// Returns true if the token kind is a keyword
-    pub fn is_keyword(self) -> bool {
+    pub fn is_keyword(&self) -> bool {
         matches!(
             self,
             Self::AndKw

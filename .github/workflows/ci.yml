@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  merge_group:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Linters & fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: stable
+          override: true
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Check clippy warnings
+        run: cargo clippy --workspace --tests --all-features -- -Dwarnings
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: stable
+          override: true
+
+      - name: Run Tests
+        run: cargo test --workspace --all-features --all-targets
+
+  build-finished:
+    name: CI build successful
+    runs-on: ubuntu-latest
+    if: success()
+    needs:
+      - check
+      - test
+    steps:
+      - name: Mark the build as successful
+        run: exit 0

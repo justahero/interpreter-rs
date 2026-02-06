@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn scans_source() {
-        let source = r#"var language = "lox";\nprint "hello world";"#;
+        let source = "var language = \"lox\";\nprint \"hello world\";";
         let scanner = Scanner::new(source);
         let result = scanner.scan();
 
