@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/*"]
+members = ["crates/scan", "bin"]
 resolver = "3"
 
 [workspace.package]
@@ -7,3 +7,7 @@ version = "0.1.0"
 authors = ["Sebastian Ziebell <sebastian.ziebell@gmail.com>"]
 repository = "https://github.com/justahero/interpreter-rs"
 edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+interpreter-scan = { version = "0.1.0", path = "crates/scan", default-features = false }
