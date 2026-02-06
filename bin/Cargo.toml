@@ -6,9 +6,14 @@ authors.workspace = true
 edition.workspace = true
 repository.workspace = true
 version.workspace = true
+license.workspace = true
 
 [dependencies]
-clap = "4.5"
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+
+interpreter-scan.workspace = true
 
 [[bin]]
 name = "lox"
+path = "src/lox.rs"
