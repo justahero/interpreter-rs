@@ -97,6 +97,9 @@ pub(crate) enum TokenKind {
     String(String),
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
     Identifier(String),
+
+    #[allow(dead_code)]
+    Error(String),
 }
 
 #[allow(dead_code)]
@@ -132,7 +135,50 @@ impl TokenKind {
 
 impl std::fmt::Display for TokenKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{self:?}")
+        match self {
+            Self::InlineComment(comment) => write!(f, "//{comment}"),
+            Self::Whitespace(ws) => write!(f, "{ws}"),
+            Self::NewLine => writeln!(f),
+            Self::LeftParen => write!(f, "("),
+            Self::RightParen => write!(f, ")"),
+            Self::LeftBrace => write!(f, "{{"),
+            Self::RightBrace => write!(f, "}}"),
+            Self::Comma => write!(f, ","),
+            Self::Dot => write!(f, "."),
+            Self::Minus => write!(f, "-"),
+            Self::Plus => write!(f, "+"),
+            Self::Semicolon => write!(f, ";"),
+            Self::Slash => write!(f, "/"),
+            Self::Star => write!(f, "*"),
+            Self::Bang => write!(f, "!"),
+            Self::BangEqual => write!(f, "!="),
+            Self::Equal => write!(f, "="),
+            Self::EqualEqual => write!(f, "=="),
+            Self::Greater => write!(f, ">"),
+            Self::GreaterEqual => write!(f, ">="),
+            Self::Less => write!(f, "<"),
+            Self::LessEqual => write!(f, "<="),
+            Self::AndKw => write!(f, "and"),
+            Self::ClassKw => write!(f, "class"),
+            Self::ElseKw => write!(f, "else"),
+            Self::FalseKw => write!(f, "false"),
+            Self::FunKw => write!(f, "fun"),
+            Self::ForKw => write!(f, "for"),
+            Self::IfKw => write!(f, "if"),
+            Self::NilKw => write!(f, "nil"),
+            Self::OrKw => write!(f, "or"),
+            Self::PrintKw => write!(f, "print"),
+            Self::ReturnKw => write!(f, "return"),
+            Self::SuperKw => write!(f, "super"),
+            Self::ThisKw => write!(f, "this"),
+            Self::TrueKw => write!(f, "true"),
+            Self::VarKw => write!(f, "var"),
+            Self::WhileKw => write!(f, "while"),
+            Self::Number(number) => write!(f, "{number}"),
+            Self::String(literal) => write!(f, "\"{literal}\""),
+            Self::Identifier(ident) => write!(f, "{ident}"),
+            Self::Error(_) => write!(f, "<error>"), // TODO: check if that makes sense
+        }
     }
 }
 
