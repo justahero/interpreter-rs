@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/scan", "bin"]
+members = ["crates/scanner", "bin"]
 resolver = "3"
 
 [workspace.package]
@@ -10,4 +10,4 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-interpreter-scan = { version = "0.1.0", path = "crates/scan", default-features = false }
+interpreter-scanner = { version = "0.1.0", path = "crates/scanner", default-features = false }

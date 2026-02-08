@@ -1,6 +1,5 @@
-use ariadne::{ColorGenerator, Label, Report, ReportKind, Source};
 use clap::Parser;
-use interpreter_scan::Scanner;
+use interpreter_scanner::Scanner;
 
 #[derive(Parser, Debug)]
 struct Cli {
@@ -50,8 +49,9 @@ fn run_prompt() -> anyhow::Result<()> {
     }
 }
 
-fn run(source: &str, filename: &str) -> anyhow::Result<()> {
-    let scanner = Scanner::new(source);
+fn run(source: &str, _filename: &str) -> anyhow::Result<()> {
+    let _scanner = Scanner::new(source);
+    /*
     match scanner.scan() {
         Ok(_tokens) => {
             println!("Successfully parsed tokens.");
@@ -74,5 +74,6 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
                 .unwrap();
         }
     }
+    */
     Ok(())
 }

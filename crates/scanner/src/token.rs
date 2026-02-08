@@ -11,7 +11,7 @@ pub enum LexerError {
 #[derive(Logos, Debug, Clone, PartialEq)]
 #[logos(error = LexerError)]
 #[logos(utf8 = true)]
-pub(crate) enum TokenKind {
+pub enum Token {
     #[regex(r"\/\/(.*)[^\n]", |s| s.slice().to_owned(), allow_greedy = true)]
     InlineComment(String),
     #[regex(r"[ \t\r]+", |s| s.slice().to_owned())]
@@ -98,12 +98,11 @@ pub(crate) enum TokenKind {
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
     Identifier(String),
 
-    #[allow(dead_code)]
     Error(String),
 }
 
 #[allow(dead_code)]
-impl TokenKind {
+impl Token {
     /// Returns true if the token is a trivia token, e.g. comment
     pub fn is_trivia(&self) -> bool {
         matches!(self, Self::InlineComment(_) | Self::Whitespace(_))
@@ -131,9 +130,14 @@ impl TokenKind {
                 | Self::WhileKw
         )
     }
+
+    /// Returns true, if this TokenKind is an error
+    pub fn is_error(&self) -> bool {
+        matches!(self, Token::Error(_))
+    }
 }
 
-impl std::fmt::Display for TokenKind {
+impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InlineComment(comment) => write!(f, "//{comment}"),
@@ -186,26 +190,19 @@ impl std::fmt::Display for TokenKind {
 mod tests {
     use logos::Logos;
 
-    use crate::lexer::TokenKind;
+    use crate::scanner::Token;
 
     #[test]
     fn scan_comment() {
-        let mut lexer = TokenKind::lexer("// hello\n var language = \"los\"");
+        let mut lexer = Token::lexer("// hello\n var language = \"los\"");
         assert_eq!(
             lexer.next(),
-            Some(Ok(TokenKind::InlineComment("// hello".to_string())))
+            Some(Ok(Token::InlineComment("// hello".to_string())))
         );
     }
 
     #[test]
-    fn scan_unknown_token() {
-        let mut lexer = TokenKind::lexer("::");
-        let result = lexer.next();
-        dbg!(&result);
-    }
-
-    #[test]
     fn is_trivia() {
-        assert!(TokenKind::InlineComment("bla".to_string()).is_trivia());
+        assert!(Token::InlineComment("bla".to_string()).is_trivia());
     }
 }
