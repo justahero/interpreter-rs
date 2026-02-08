@@ -12,6 +12,7 @@ pub struct Token {
     /// The line in which this error occurred.
     pub line: usize,
 }
+
 impl Token {
     pub(crate) fn new(
         token_kind: String,
