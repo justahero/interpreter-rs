@@ -1,0 +1,17 @@
+[package]
+name = "interpreter-parser"
+
+# "inherit" main workspace properties
+authors.workspace = true
+edition.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
+chumsky = "0.12"
+interpreter-scanner.workspace = true
+logos = "0.16.1"
+thiserror = "2"
+
+[dev-dependencies]
+insta = "1.46"

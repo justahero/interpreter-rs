@@ -1,4 +1,6 @@
+use ariadne::{Color, Label, Report, ReportKind, Source};
 use clap::Parser;
+use interpreter_parser::LoxParser;
 use interpreter_scanner::Scanner;
 
 #[derive(Parser, Debug)]
@@ -49,31 +51,30 @@ fn run_prompt() -> anyhow::Result<()> {
     }
 }
 
-fn run(source: &str, _filename: &str) -> anyhow::Result<()> {
-    let _scanner = Scanner::new(source);
-    /*
-    match scanner.scan() {
-        Ok(_tokens) => {
-            println!("Successfully parsed tokens.");
+fn run(source: &str, filename: &str) -> anyhow::Result<()> {
+    let parser = LoxParser::new(Scanner::new(source));
+    match parser.parse() {
+        Ok(expr) => {
+            println!("Successfully parsed source: {expr:?}");
         }
-        Err(error) => {
-            let mut colors = ColorGenerator::new();
-            let a = colors.next();
+        Err(errors) => {
+            for err in errors {
+                let span = err.span().into_range();
+                let label = Label::new((filename, err.span().into_range()))
+                    .with_message(err.reason().to_string())
+                    .with_color(Color::Red);
 
-            let error_span = error.span_start..error.span_end;
-            let label = Label::new((filename, error_span))
-                .with_message(error.message)
-                .with_color(a);
-
-            Report::build(ReportKind::Error, (filename, 1..1))
-                .with_code(3)
-                .with_message("Scanner error")
-                .with_label(label)
-                .finish()
-                .eprint((filename, Source::from(source)))
-                .unwrap();
+                Report::build(ReportKind::Error, (filename, span))
+                    .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+                    .with_code(3)
+                    .with_message(err.to_string())
+                    .with_label(label)
+                    .finish()
+                    .eprint((filename, Source::from(source)))
+                    .expect("Failed to report error :(")
+            }
         }
     }
-    */
+
     Ok(())
 }
