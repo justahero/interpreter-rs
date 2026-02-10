@@ -1,15 +1,15 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, span::SimpleSpan};
 use interpreter_scanner::{Scanner, Token};
 
-use crate::{Expr, literal::primary};
+use crate::{Expr, binary::binary_expr, literal::primary, unary::unary_expr};
 
 /// Implements the parser combinator.
 pub fn parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>>
+-> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    primary()
+    binary_expr().or(unary_expr()).or(primary())
 }
 
 #[derive(Debug)]
