@@ -3,10 +3,25 @@ mod expr;
 mod group;
 mod literal;
 mod parser;
+mod unary;
 
+pub use binary::{BinaryExpr, BinaryOp};
+use chumsky::error::Rich;
 pub use expr::Expr;
+use interpreter_scanner::Token;
 pub use literal::Literal;
 pub use parser::LoxParser;
+pub use unary::{UnaryExpr, UnaryOp};
+
+pub type ParseResult<'tokens> = Result<Expr, Rich<'tokens, Token>>;
+
+#[derive(Debug, thiserror::Error, Clone, PartialEq)]
+pub enum ParserError {
+    #[error("Missing right paren")]
+    MissingRightParen,
+    #[error("Unknown error")]
+    Unknown,
+}
 
 #[cfg(test)]
 pub(crate) mod tests {
