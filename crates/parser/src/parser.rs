@@ -1,14 +1,7 @@
-use chumsky::{
-    Parser,
-    error::Rich,
-    extra,
-    input::{Input, Stream, ValueInput},
-    select,
-    span::SimpleSpan,
-};
+use chumsky::{Parser, error::Rich, extra, input::ValueInput, span::SimpleSpan};
 use interpreter_scanner::{Scanner, Token};
 
-use crate::Expr;
+use crate::{Expr, literal::primary};
 
 /// Implements the parser combinator.
 pub fn parser<'tokens, I>()
@@ -16,9 +9,7 @@ pub fn parser<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    select! {
-        Token::Plus => Expr::Dummy,
-    }
+    primary()
 }
 
 #[derive(Debug)]
@@ -38,11 +29,7 @@ impl<'a> LoxParser<'a> {
 
     /// Parse the incoming tokens
     pub fn parse(self) -> Result<Expr, Vec<Rich<'a, Token>>> {
-        let Self { scanner } = self;
-        let length = scanner.source().len();
-        let tokens = scanner.scan();
-        let token_stream = Stream::from_iter(tokens).map((0..length).into(), |(t, s)| (t, s));
-        parser().parse(token_stream).into_result()
+        parser().parse(self.scanner.scan_tokens()).into_result()
     }
 }
 
