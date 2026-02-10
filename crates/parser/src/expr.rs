@@ -1,11 +1,33 @@
-use crate::{Literal, binary::BinaryExpr, group::GroupExpr};
+use interpreter_scanner::Token;
+
+use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum Variable {
+    Ident(String),
+}
+
+impl std::fmt::Display for Variable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Variable::Ident(ident) => write!(f, "{ident}"),
+        }
+    }
+}
+
+/// Main Expression type.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
+    /// Error Type
+    Error(ParserError),
     /// A literal, e.g. `nil`, `1234`
     Literal(Literal),
     /// A binary expression, e.g. `1 + 2`
     Binary(Box<BinaryExpr>),
+    /// An unaray expression, e.g. `!1234`
+    Unary(Box<UnaryExpr>),
+    /// An identifier or variable
+    Variable(Variable),
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
 }
@@ -13,15 +35,42 @@ pub enum Expr {
 impl std::fmt::Display for Expr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Expr::Error(error) => write!(f, "{}", error),
             Expr::Literal(literal) => write!(f, "{literal}"),
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::Variable(variable) => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
         }
     }
 }
 
 impl Expr {
+    pub fn unary(op: UnaryOp, rhs: Expr) -> Self {
+        Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
+    }
+
+    pub fn binary(lhs: Expr, op: BinaryOp, rhs: Expr) -> Self {
+        Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
+    }
+
+    pub fn logic(lhs: Expr, token: Token, rhs: Expr) -> Self {
+        Self::binary(lhs, BinaryOp::cast(token), rhs)
+    }
+
+    pub fn number(value: f64) -> Self {
+        Self::Literal(Literal::Number(value))
+    }
+
+    pub fn ident(ident: String) -> Self {
+        Self::Variable(Variable::Ident(ident))
+    }
+
     pub fn group(expr: Expr) -> Self {
         Self::Group(Box::new(GroupExpr::new(expr)))
+    }
+
+    pub fn is_binary(&self) -> bool {
+        matches!(self, Self::Binary(_))
     }
 }
