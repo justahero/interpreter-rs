@@ -1,4 +1,7 @@
-use chumsky::span::SimpleSpan;
+use chumsky::{
+    input::{BoxedStream, Input, MappedInput, Stream},
+    span::SimpleSpan,
+};
 use logos::Logos;
 
 pub use crate::Token;
@@ -41,17 +44,23 @@ impl<'a> Scanner<'a> {
         self.lexer.source()
     }
 
-    /// Returns the inner input length
-    pub fn input_length(&self) -> usize {
-        self.source().len()
-    }
-
     /// Returns the list of parsed tokens or returns an error.
     pub fn scan(self) -> impl Iterator<Item = (Token, SimpleSpan)> {
         self.lexer.spanned().map(|(result, span)| match result {
             Ok(token) => (token, SimpleSpan::from(span)),
             Err(error) => (Token::Error(error.to_string()), SimpleSpan::from(span)),
         })
+    }
+
+    /// Alternative method to create a token stream.
+    pub fn scan_tokens(
+        self,
+    ) -> MappedInput<'a, Token, SimpleSpan, BoxedStream<'a, (Token, SimpleSpan)>> {
+        let input_length = self.source().len();
+        let tokens_iter = self.scan();
+        Stream::from_iter(tokens_iter)
+            .boxed()
+            .map((0..input_length).into(), move |(t, s)| (t, s))
     }
 }
 

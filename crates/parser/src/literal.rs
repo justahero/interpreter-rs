@@ -1,0 +1,116 @@
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    prelude::{just, recursive},
+    select,
+    span::SimpleSpan,
+};
+use interpreter_scanner::Token;
+
+use crate::Expr;
+
+/// Represents a literal, that cannot be further reduced.
+///
+/// See https://craftinginterpreters.com/parsing-expressions.html#ambiguity-and-the-parsing-game
+#[derive(Debug, Clone, PartialEq)]
+pub enum Literal {
+    /// The `nil` value.
+    Nil,
+    /// A number represented as [`f64`], e.g. `1234` or `43.21`
+    Number(f64),
+    /// A quoted String
+    String(String),
+    /// The true value
+    True,
+    /// The false value
+    False,
+}
+
+impl std::fmt::Display for Literal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Literal::Nil => write!(f, "nil"),
+            Literal::Number(value) => write!(f, "{value}"),
+            Literal::String(quoted) => write!(f, "\"{quoted}\""),
+            Literal::True => write!(f, "true"),
+            Literal::False => write!(f, "false"),
+        }
+    }
+}
+
+/// Parses all literals.
+pub fn literal<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    select! {
+        Token::NilKw => Expr::Literal(Literal::Nil),
+        Token::Number(number) => Expr::Literal(Literal::Number(number)),
+        Token::String(string) => Expr::Literal(Literal::String(string)),
+        Token::TrueKw => Expr::Literal(Literal::True),
+        Token::FalseKw => Expr::Literal(Literal::False),
+    }
+    .labelled("Literal")
+}
+
+/// Parses primary expression following this rule:
+///
+/// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
+pub fn primary<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    recursive(|p| {
+        let parenthesized = p
+            .clone()
+            .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+            .map(Expr::group);
+        parenthesized.or(literal())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use chumsky::{Parser, error::Rich};
+    use interpreter_scanner::Token;
+
+    use crate::{
+        Expr, Literal,
+        literal::{literal, primary},
+        tests::scan_tokens,
+    };
+
+    /// Test helper to parser primary expressions.
+    fn parse_primary(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+        primary().parse(scan_tokens(input)).into_result()
+    }
+
+    /// Test helper to parser literal from input.
+    fn parse_literal(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+        literal().parse(scan_tokens(input)).into_result()
+    }
+
+    #[track_caller]
+    fn assert_parse_literal(input: &str, literal: Literal) {
+        let result = parse_literal(input);
+        assert_eq!(result, Ok(Expr::Literal(literal)));
+    }
+
+    #[test]
+    fn parses_literals() {
+        assert_parse_literal("true", Literal::True);
+        assert_parse_literal("false", Literal::False);
+        assert_parse_literal("nil", Literal::Nil);
+        assert_parse_literal("1.23", Literal::Number(1.23));
+        assert_parse_literal("\"hello\"", Literal::String("\"hello\"".to_string()));
+    }
+
+    #[test]
+    fn parses_primary_expressions() {
+        assert!(parse_primary("(12)").is_ok());
+    }
+}
