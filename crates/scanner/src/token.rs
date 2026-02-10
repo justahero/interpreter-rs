@@ -3,21 +3,21 @@ use thiserror::Error;
 
 #[derive(Debug, PartialEq, Clone, Default, Error)]
 pub enum LexerError {
-    #[error("Unknown syntax found")]
+    #[error("unknown syntax")]
     #[default]
     Other,
 }
 
+/// Token enum
+///
+/// Please note, all white spaces are ignored.
 #[derive(Logos, Debug, Clone, PartialEq)]
+#[logos(skip r"[ \t\n]+")]
 #[logos(error = LexerError)]
 #[logos(utf8 = true)]
 pub enum Token {
     #[regex(r"\/\/(.*)[^\n]", |s| s.slice().to_owned(), allow_greedy = true)]
     InlineComment(String),
-    #[regex(r"[ \t\r]+", |s| s.slice().to_owned())]
-    Whitespace(String),
-    #[regex(r"\n")]
-    NewLine,
     #[token("(")]
     LeftParen,
     #[token(")")]
@@ -96,7 +96,7 @@ pub enum Token {
     #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
     String(String),
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
-    Identifier(String),
+    Ident(String),
 
     Error(String),
 }
@@ -105,7 +105,25 @@ pub enum Token {
 impl Token {
     /// Returns true if the token is a trivia token, e.g. comment
     pub fn is_trivia(&self) -> bool {
-        matches!(self, Self::InlineComment(_) | Self::Whitespace(_))
+        matches!(self, Self::InlineComment(_))
+    }
+
+    /// Returns true if the token is a number
+    pub fn is_number(&self) -> bool {
+        matches!(self, Self::Number(_))
+    }
+
+    /// Returns true if the token is an equality operator
+    pub fn is_equality(&self) -> bool {
+        matches!(self, Self::BangEqual | Self::EqualEqual)
+    }
+
+    /// Returns true if the token is a comparison operator
+    pub fn is_comparison(&self) -> bool {
+        matches!(
+            self,
+            Self::Greater | Self::GreaterEqual | Self::Less | Self::LessEqual
+        )
     }
 
     /// Returns true if the token kind is a keyword
@@ -141,8 +159,6 @@ impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InlineComment(comment) => write!(f, "//{comment}"),
-            Self::Whitespace(ws) => write!(f, "{ws}"),
-            Self::NewLine => writeln!(f),
             Self::LeftParen => write!(f, "("),
             Self::RightParen => write!(f, ")"),
             Self::LeftBrace => write!(f, "{{"),
@@ -180,8 +196,8 @@ impl std::fmt::Display for Token {
             Self::WhileKw => write!(f, "while"),
             Self::Number(number) => write!(f, "{number}"),
             Self::String(literal) => write!(f, "\"{literal}\""),
-            Self::Identifier(ident) => write!(f, "{ident}"),
-            Self::Error(_) => write!(f, "<error>"), // TODO: check if that makes sense
+            Self::Ident(ident) => write!(f, "{ident}"),
+            Self::Error(s) => write!(f, "{s}"),
         }
     }
 }
