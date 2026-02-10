@@ -129,6 +129,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "ci-interpreter"
+version = "0.1.0"
+dependencies = [
+ "ci-parser",
+]
+
+[[package]]
+name = "ci-lox"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ariadne",
+ "ci-parser",
+ "ci-scanner",
+ "clap",
+]
+
+[[package]]
+name = "ci-parser"
+version = "0.1.0"
+dependencies = [
+ "chumsky",
+ "ci-scanner",
+ "insta",
+ "logos",
+ "thiserror",
+]
+
+[[package]]
+name = "ci-scanner"
+version = "0.1.0"
+dependencies = [
+ "chumsky",
+ "logos",
+ "thiserror",
+]
+
+[[package]]
 name = "clap"
 version = "4.5.57"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -271,37 +309,6 @@ dependencies = [
  "once_cell",
  "similar",
  "tempfile",
-]
-
-[[package]]
-name = "interpreter-lox"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ariadne",
- "clap",
- "interpreter-parser",
- "interpreter-scanner",
-]
-
-[[package]]
-name = "interpreter-parser"
-version = "0.1.0"
-dependencies = [
- "chumsky",
- "insta",
- "interpreter-scanner",
- "logos",
- "thiserror",
-]
-
-[[package]]
-name = "interpreter-scanner"
-version = "0.1.0"
-dependencies = [
- "chumsky",
- "logos",
- "thiserror",
 ]
 
 [[package]]

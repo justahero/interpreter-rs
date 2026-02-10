@@ -1,4 +1,4 @@
-use interpreter_scanner::Token;
+use ci_scanner::Token;
 
 use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
 

@@ -7,7 +7,7 @@ use chumsky::{
     select,
     span::SimpleSpan,
 };
-use interpreter_scanner::Token;
+use ci_scanner::Token;
 
 use crate::Expr;
 
@@ -76,7 +76,7 @@ where
 #[cfg(test)]
 mod tests {
     use chumsky::{Parser, error::Rich};
-    use interpreter_scanner::Token;
+    use ci_scanner::Token;
 
     use crate::{
         Expr, Literal,

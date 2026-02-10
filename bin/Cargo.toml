@@ -1,5 +1,5 @@
 [package]
-name = "interpreter-lox"
+name = "ci-lox"
 readme = "README.md"
 
 authors.workspace = true
@@ -13,8 +13,8 @@ anyhow = "1"
 ariadne = "0.6"
 clap = { version = "4.5", features = ["derive"] }
 
-interpreter-parser.workspace = true
-interpreter-scanner.workspace = true
+ci-parser.workspace = true
+ci-scanner.workspace = true
 
 [[bin]]
 name = "lox"

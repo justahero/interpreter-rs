@@ -1,5 +1,5 @@
 [package]
-name = "interpreter-parser"
+name = "ci-parser"
 
 # "inherit" main workspace properties
 authors.workspace = true
@@ -8,8 +8,8 @@ repository.workspace = true
 version.workspace = true
 
 [dependencies]
+ci-scanner.workspace = true
 chumsky = "0.12"
-interpreter-scanner.workspace = true
 logos = "0.16.1"
 thiserror = "2"
 
