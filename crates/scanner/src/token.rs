@@ -109,6 +109,19 @@ impl Token {
         matches!(self, Self::InlineComment(_))
     }
 
+    /// Returns true if the token is a literal
+    pub fn is_literal(&self) -> bool {
+        matches!(
+            self,
+            Self::NilKw | Self::TrueKw | Self::FalseKw | Self::Number(_) | Self::String(_)
+        )
+    }
+
+    /// Returns true if the token is an ident
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
+    }
+
     /// Returns true if the token is a number
     pub fn is_number(&self) -> bool {
         matches!(self, Self::Number(_))
