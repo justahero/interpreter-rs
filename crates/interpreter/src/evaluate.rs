@@ -1,4 +1,4 @@
-use ci_parser::{BinaryExpr, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
+use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
 
 use crate::{Evaluate, RuntimeError, Value};
 
@@ -58,7 +58,18 @@ impl Evaluate for UnaryExpr {
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
-        todo!()
+        let lhs = self.left.evaluate()?;
+        let rhs = self.right.evaluate()?;
+
+        let value = match (self.op, &lhs, &rhs) {
+            (BinaryOp::Minus, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
+            (BinaryOp::Plus, Value::Number(l), Value::Number(r)) => Value::Number(l + r),
+            (BinaryOp::Slash, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
+            (BinaryOp::Star, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
+            _ => return Err(RuntimeError::BinaryOpMismatch(self.op, lhs, rhs)),
+        };
+
+        Ok(value)
     }
 }
 
@@ -88,11 +99,12 @@ mod tests {
         assert!(matches!(evaluate("!true"), Ok(Value::Bool(false))));
     }
 
-    #[ignore]
     #[test]
     fn evaluate_binary_expressions() -> anyhow::Result<()> {
+        assert_eq!(evaluate("10 - 11")?, Value::Number(-1.0));
         assert_eq!(evaluate("1 + 2")?, Value::Number(3.0));
         assert_eq!(evaluate("4 / 2")?, Value::Number(2.0));
+        assert_eq!(evaluate("5 * 5")?, Value::Number(25.0));
         Ok(())
     }
 }

@@ -1,7 +1,7 @@
 mod evaluate;
 mod interpreter;
 
-use ci_parser::ParserError;
+use ci_parser::{BinaryOp, ParserError};
 pub use interpreter::Interpreter;
 
 #[derive(Debug, thiserror::Error)]
@@ -10,6 +10,8 @@ pub enum RuntimeError {
     ParserError(Vec<ParserError>),
     #[error("Type mismatch, expected: {0}, found: {1}")]
     TypeMismatch(String, String),
+    #[error("Binary operation '{0}' with incompaible values: {1} and {2}")]
+    BinaryOpMismatch(BinaryOp, Value, Value),
 }
 
 impl RuntimeError {

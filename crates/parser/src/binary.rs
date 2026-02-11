@@ -5,7 +5,7 @@ use ci_scanner::Token;
 
 use crate::{Expr, unary::unary_expr};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 pub enum BinaryOp {
     BangEqual,
     EqualEqual,
