@@ -123,13 +123,12 @@ impl std::fmt::Display for BinaryExpr {
 
 #[cfg(test)]
 mod tests {
-    use chumsky::{Parser, error::Rich};
-    use ci_scanner::Token;
+    use chumsky::Parser;
 
     use super::binary_expr;
-    use crate::{Expr, tests::scan_tokens};
+    use crate::{Expr, ExprResult, tests::scan_tokens};
 
-    fn parse_binary(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+    fn parse_binary(input: &str) -> ExprResult<'_> {
         binary_expr().parse(scan_tokens(input)).into_result()
     }
 
