@@ -1,7 +1,8 @@
 use ci_parser::Expr;
 
-use crate::{Evaluate, RuntimeError, Value};
+use crate::{RuntimeError, Value, evaluate::Evaluate};
 
+/// TODO: remove this type
 #[derive(Debug)]
 pub struct Interpreter {
     pub expr: Expr,

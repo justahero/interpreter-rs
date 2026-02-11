@@ -1,6 +1,12 @@
 use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
 
-use crate::{Evaluate, RuntimeError, Value};
+use crate::{RuntimeError, Value};
+
+/// Trait expressions implement to evaluate to a [`Value`].
+pub trait Evaluate {
+    /// Evaluate an expression to a Value.
+    fn evaluate(self) -> Result<Value, RuntimeError>;
+}
 
 /// Evaluates literal expressions into concrete values
 ///

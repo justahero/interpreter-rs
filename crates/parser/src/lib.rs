@@ -3,6 +3,7 @@ mod expr;
 mod group;
 mod literal;
 mod parser;
+mod statement;
 mod unary;
 
 use std::ops::Range;
@@ -14,9 +15,11 @@ pub use expr::Expr;
 pub use group::GroupExpr;
 pub use literal::Literal;
 pub use parser::LoxParser;
+pub use statement::Statement;
 pub use unary::{UnaryExpr, UnaryOp};
 
-pub type ParseResult<'tokens> = Result<Expr, Rich<'tokens, Token>>;
+pub type ExprResult<'tokens> = Result<Expr, Vec<Rich<'tokens, Token>>>;
+pub type StmtResult<'tokens> = Result<Statement, Vec<Rich<'tokens, Token>>>;
 
 /// Generic parser error built from underlying [`chumsky::error::Rich`] object.
 #[derive(Debug, Clone, PartialEq)]

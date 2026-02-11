@@ -1,5 +1,7 @@
+use std::io::Write;
+
 use ariadne::{Color, Label, Report, ReportKind, Source};
-use ci_interpreter::Interpreter;
+use ci_interpreter::Execute;
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
@@ -33,13 +35,16 @@ fn run_file(filename: &str) -> anyhow::Result<()> {
 
 fn run_prompt() -> anyhow::Result<()> {
     let stdin = std::io::stdin();
+    let mut line = 1;
     println!("Welcome to Lox");
 
     loop {
-        print!("> ");
+        print!("lox:{line:03}> ");
+        std::io::stdout().flush().expect("Failed to flush stdout");
 
         let mut buffer = String::new();
         stdin.read_line(&mut buffer)?;
+        line += 1;
 
         if buffer.is_empty() {
             return Ok(());
@@ -54,12 +59,13 @@ fn run_prompt() -> anyhow::Result<()> {
 
 fn run(source: &str, filename: &str) -> anyhow::Result<()> {
     let parser = LoxParser::new(Scanner::new(source));
-    match parser.parse() {
-        Ok(expr) => {
-            let value = Interpreter::new(expr).evaluate();
-            match value {
-                Ok(value) => println!("{value}"),
-                Err(error) => eprintln!("Runtime error: {error}"),
+    match parser.parse_program() {
+        Ok(statements) => {
+            for statement in statements {
+                match statement.execute() {
+                    Ok(_) => (),
+                    Err(error) => eprintln!("Runtime error: {error}"),
+                }
             }
         }
         Err(errors) => {
