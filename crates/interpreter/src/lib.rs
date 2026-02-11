@@ -8,9 +8,15 @@ pub use interpreter::Interpreter;
 pub enum RuntimeError {
     #[error("Failed to parse input: {0:?}")]
     ParserError(Vec<ParserError>),
+    #[error("Type mismatch, expected: {0}, found: {1}")]
+    TypeMismatch(String, String),
 }
 
-impl RuntimeError {}
+impl RuntimeError {
+    pub fn type_mismatch(expected: &str, found: &Value) -> Self {
+        Self::TypeMismatch(expected.to_string(), found.r#type())
+    }
+}
 
 impl From<Vec<ParserError>> for RuntimeError {
     fn from(errors: Vec<ParserError>) -> Self {
@@ -18,7 +24,9 @@ impl From<Vec<ParserError>> for RuntimeError {
     }
 }
 
-/// Represents a Value for evaluating literals / primary inputs.
+/// Represents a Value for evaluating literals / primary inputs in Rust.
+///
+/// Covers all supported types in Lox.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     /// A nil / null value.
@@ -29,6 +37,18 @@ pub enum Value {
     Number(f64),
     /// A string
     String(String),
+}
+
+impl Value {
+    pub fn r#type(&self) -> String {
+        let s = match self {
+            Value::Nil => "nil",
+            Value::Bool(_) => "bool",
+            Value::Number(_) => "number",
+            Value::String(_) => "string",
+        };
+        s.to_string()
+    }
 }
 
 impl std::fmt::Display for Value {
@@ -43,12 +63,13 @@ impl std::fmt::Display for Value {
 }
 
 impl Value {
-    /// In Lox
+    /// In Lox the types `false` and `nil` are false, everything else is "truthy".
     pub fn is_truthy(&self) -> bool {
-        true
+        !matches!(self, Value::Nil | Value::Bool(false))
     }
 }
 
+/// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
     /// Evaluate an expression to a Value.
     fn evaluate(self) -> Result<Value, RuntimeError>;
@@ -56,17 +77,14 @@ pub trait Evaluate {
 
 #[cfg(test)]
 mod tests {
-    use ci_parser::LoxParser;
-
-    use crate::{Interpreter, RuntimeError, Value};
-
-    /// Helper function to scan, parse and evaluate input string.
-    fn evaluate_source(input: &str) -> Result<Value, RuntimeError> {
-        Interpreter::new(LoxParser::scan(input)).evaluate()
-    }
+    use crate::Value;
 
     #[test]
     fn test_value_is_truthy() {
         assert!(!Value::Nil.is_truthy());
+        assert!(!Value::Bool(false).is_truthy());
+        assert!(Value::Bool(true).is_truthy());
+        assert!(Value::Number(1.0).is_truthy());
+        assert!(Value::String("hello".to_string()).is_truthy());
     }
 }
