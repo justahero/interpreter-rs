@@ -46,7 +46,8 @@ impl std::fmt::Display for Expr {
 }
 
 impl Expr {
-    pub fn unary(op: UnaryOp, rhs: Expr) -> Self {
+    pub fn unary(token: Token, rhs: Expr) -> Self {
+        let op = UnaryOp::cast(token).expect("Failed to cast token");
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
 
@@ -55,7 +56,8 @@ impl Expr {
     }
 
     pub fn logic(lhs: Expr, token: Token, rhs: Expr) -> Self {
-        Self::binary(lhs, BinaryOp::cast(token), rhs)
+        let op = BinaryOp::cast(token).expect("Failed to cast token");
+        Self::binary(lhs, op, rhs)
     }
 
     pub fn number(value: f64) -> Self {

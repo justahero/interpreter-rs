@@ -12,6 +12,16 @@ pub enum UnaryOp {
     Minus,
 }
 
+impl UnaryOp {
+    pub fn cast(token: Token) -> Option<Self> {
+        match token {
+            Token::Bang => Some(UnaryOp::Bang),
+            Token::Minus => Some(UnaryOp::Minus),
+            _ => None,
+        }
+    }
+}
+
 impl std::fmt::Display for UnaryOp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -65,7 +75,7 @@ where
         // TODO: manage bang operator, e.g. boolean
         just(Token::Minus)
             .repeated()
-            .foldr(atom, |_op, rhs| Expr::unary(UnaryOp::Minus, rhs))
+            .foldr(atom, Expr::unary)
             .labelled("Unary")
     })
 }
