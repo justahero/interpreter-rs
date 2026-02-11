@@ -52,6 +52,10 @@ impl Value {
         };
         s.to_string()
     }
+
+    pub fn string(input: &str) -> Self {
+        Self::String(input.to_string())
+    }
 }
 
 impl std::fmt::Display for Value {

@@ -64,6 +64,9 @@ impl Evaluate for BinaryExpr {
         let value = match (self.op, &lhs, &rhs) {
             (BinaryOp::Minus, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
             (BinaryOp::Plus, Value::Number(l), Value::Number(r)) => Value::Number(l + r),
+            (BinaryOp::Plus, Value::String(l), Value::String(r)) => {
+                Value::String(format!("{l}{r}"))
+            }
             (BinaryOp::Slash, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
             (BinaryOp::Star, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
             _ => return Err(RuntimeError::BinaryOpMismatch(self.op, lhs, rhs)),
@@ -106,6 +109,10 @@ mod tests {
         assert_eq!(evaluate("1 + 2")?, Value::Number(3.0));
         assert_eq!(evaluate("4 / 2")?, Value::Number(2.0));
         assert_eq!(evaluate("5 * 5")?, Value::Number(25.0));
+        assert_eq!(
+            evaluate("\"hello \" + \"world\"")?,
+            Value::string("hello world")
+        );
         Ok(())
     }
 }

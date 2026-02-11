@@ -46,7 +46,7 @@ impl std::fmt::Display for Literal {
         match self {
             Literal::Nil => write!(f, "nil"),
             Literal::Number(value) => write!(f, "{value}"),
-            Literal::String(quoted) => write!(f, "\"{quoted}\""),
+            Literal::String(string) => write!(f, "\"{string}\""),
             Literal::True => write!(f, "true"),
             Literal::False => write!(f, "false"),
         }
@@ -119,7 +119,7 @@ mod tests {
         assert_parse_literal("false", Literal::False);
         assert_parse_literal("nil", Literal::Nil);
         assert_parse_literal("1.23", Literal::Number(1.23));
-        assert_parse_literal("\"hello\"", Literal::String("\"hello\"".to_string()));
+        assert_parse_literal("\"hello\"", Literal::String("hello".to_string()));
     }
 
     #[test]

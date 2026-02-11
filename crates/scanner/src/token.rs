@@ -93,7 +93,7 @@ pub enum Token {
 
     #[regex(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", |lex| lex.slice().parse::<f64>().unwrap())]
     Number(f64),
-    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
+    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().replace("\"", "").to_owned())]
     String(String),
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
     Ident(String),
@@ -239,5 +239,11 @@ mod tests {
     #[test]
     fn is_trivia() {
         assert!(Token::InlineComment("bla".to_string()).is_trivia());
+    }
+
+    #[test]
+    fn scan_string() {
+        let mut lexer = Token::lexer("\"hello\"");
+        assert_eq!(lexer.next(), Some(Ok(Token::String("hello".to_string()))));
     }
 }
