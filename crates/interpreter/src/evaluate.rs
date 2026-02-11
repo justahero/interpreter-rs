@@ -1,7 +1,10 @@
-use ci_parser::{Expr, Literal, UnaryExpr, UnaryOp};
+use ci_parser::{Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
 
 use crate::{Evaluate, RuntimeError, Value};
 
+/// Evaluates literal expressions into concrete values
+///
+/// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-literals
 impl Evaluate for Literal {
     fn evaluate(self) -> Result<Value, RuntimeError> {
         match self {
@@ -24,6 +27,13 @@ impl Evaluate for Expr {
             Expr::Group(_group_expr) => todo!(),
             Expr::Error(_) => unreachable!(),
         }
+    }
+}
+
+/// Evaluates a group expression, an expression surrounded by parentheses.
+impl Evaluate for GroupExpr {
+    fn evaluate(self) -> Result<Value, RuntimeError> {
+        self.expr.evaluate()
     }
 }
 

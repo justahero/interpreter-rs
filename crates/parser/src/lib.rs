@@ -11,6 +11,7 @@ pub use binary::{BinaryExpr, BinaryOp};
 use chumsky::error::Rich;
 use ci_scanner::Token;
 pub use expr::Expr;
+pub use group::GroupExpr;
 pub use literal::Literal;
 pub use parser::LoxParser;
 pub use unary::{UnaryExpr, UnaryOp};
