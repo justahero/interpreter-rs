@@ -22,6 +22,11 @@ impl<'a> LoxParser<'a> {
         Self { scanner }
     }
 
+    /// Creates a [`LoxParser`] from input, avoiding to expose the [`Scanner`].
+    pub fn scan(input: &'a str) -> Self {
+        LoxParser::new(Scanner::new(input))
+    }
+
     /// Expose source
     pub fn source(&self) -> &'a str {
         self.scanner.source()
@@ -36,13 +41,10 @@ impl<'a> LoxParser<'a> {
 #[cfg(test)]
 mod tests {
     use crate::LoxParser;
-    use ci_scanner::Scanner;
 
     #[test]
     fn test_parser() {
-        let scanner: Scanner<'_> = Scanner::new("var language = \"lox\"");
-        let _result = LoxParser::new(scanner).parse();
+        let _result = LoxParser::scan("var language = \"lox\"").parse();
         // TODO: implement parser to support above lox source.
-        // assert!(result.is_ok());
     }
 }
