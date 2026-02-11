@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, span::SimpleSpan};
 use ci_scanner::{Scanner, Token};
 
-use crate::{Expr, binary::binary_expr, literal::primary, unary::unary_expr};
+use crate::{Expr, ParserError, binary::binary_expr, literal::primary, unary::unary_expr};
 
 /// Implements the parser combinator.
 pub fn parser<'tokens, I>()
@@ -33,8 +33,11 @@ impl<'a> LoxParser<'a> {
     }
 
     /// Parse the incoming tokens
-    pub fn parse(self) -> Result<Expr, Vec<Rich<'a, Token>>> {
-        parser().parse(self.scanner.scan_tokens()).into_result()
+    pub fn parse(self) -> Result<Expr, Vec<ParserError>> {
+        parser()
+            .parse(self.scanner.scan_tokens())
+            .into_result()
+            .map_err(|errors| errors.iter().map(|error| error.into()).collect::<Vec<_>>())
     }
 }
 

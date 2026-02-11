@@ -6,11 +6,17 @@ pub use interpreter::Interpreter;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
-    #[error("Failed to parse input: {0}")]
-    ParserError(#[from] ParserError),
+    #[error("Failed to parse input: {0:?}")]
+    ParserError(Vec<ParserError>),
 }
 
 impl RuntimeError {}
+
+impl From<Vec<ParserError>> for RuntimeError {
+    fn from(errors: Vec<ParserError>) -> Self {
+        Self::ParserError(errors)
+    }
+}
 
 /// Represents a Value for evaluating literals / primary inputs.
 #[derive(Debug, Clone, PartialEq)]

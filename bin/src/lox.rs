@@ -59,12 +59,11 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
         }
         Err(errors) => {
             for err in errors {
-                let span = err.span().into_range();
-                let label = Label::new((filename, err.span().into_range()))
+                let label = Label::new((filename, err.span()))
                     .with_message(err.reason().to_string())
                     .with_color(Color::Red);
 
-                Report::build(ReportKind::Error, (filename, span))
+                Report::build(ReportKind::Error, (filename, err.span()))
                     .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
                     .with_code(3)
                     .with_message(err.to_string())

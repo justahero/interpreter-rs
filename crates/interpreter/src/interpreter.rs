@@ -13,9 +13,8 @@ impl<'a> Interpreter<'a> {
     }
 
     /// Main entry point to start evaluation.
-    pub fn evaluate(&self) -> Result<Value, RuntimeError> {
-        let result = self.parser.parse()?;
-        result.evaluate()
+    pub fn evaluate(self) -> Result<Value, RuntimeError> {
+        self.parser.parse()?.evaluate()
     }
 }
 
