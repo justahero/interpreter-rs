@@ -132,7 +132,9 @@ dependencies = [
 name = "ci-interpreter"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "ci-parser",
+ "thiserror",
 ]
 
 [[package]]
@@ -141,6 +143,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ariadne",
+ "ci-interpreter",
  "ci-parser",
  "ci-scanner",
  "clap",

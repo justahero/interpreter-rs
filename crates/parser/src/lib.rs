@@ -5,22 +5,58 @@ mod literal;
 mod parser;
 mod unary;
 
+use std::ops::Range;
+
 pub use binary::{BinaryExpr, BinaryOp};
 use chumsky::error::Rich;
 use ci_scanner::Token;
 pub use expr::Expr;
+pub use group::GroupExpr;
 pub use literal::Literal;
 pub use parser::LoxParser;
 pub use unary::{UnaryExpr, UnaryOp};
 
 pub type ParseResult<'tokens> = Result<Expr, Rich<'tokens, Token>>;
 
-#[derive(Debug, thiserror::Error, Clone, PartialEq)]
-pub enum ParserError {
-    #[error("Missing right paren")]
-    MissingRightParen,
-    #[error("Unknown error")]
-    Unknown,
+/// Generic parser error built from underlying [`chumsky::error::Rich`] object.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParserError {
+    reason: String,
+    start: usize,
+    end: usize,
+}
+
+impl ParserError {
+    /// Converts the error into a [`std::ops::Range`]
+    pub fn into_range(self) -> Range<usize> {
+        self.start..self.end
+    }
+
+    /// Returns the error reason.
+    pub fn reason(&self) -> &str {
+        self.reason.as_str()
+    }
+
+    /// Returns the span
+    pub fn span(&self) -> Range<usize> {
+        self.start..self.end
+    }
+}
+
+impl std::fmt::Display for ParserError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}..{}", self.start, self.end)
+    }
+}
+
+impl From<&Rich<'_, Token>> for ParserError {
+    fn from(rich: &Rich<'_, Token>) -> Self {
+        Self {
+            reason: rich.reason().to_string(),
+            start: rich.span().start,
+            end: rich.span().end,
+        }
+    }
 }
 
 #[cfg(test)]

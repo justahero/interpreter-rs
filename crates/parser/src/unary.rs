@@ -1,7 +1,7 @@
 use chumsky::{error::Rich, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::Expr;
+use crate::{Expr, Literal};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,19 +49,18 @@ impl std::fmt::Display for UnaryExpr {
     }
 }
 
-/// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)`
-pub fn unary_expr<'tokens, I>()
+pub fn negate<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     recursive(|p| {
-        // expect a number value or an identifier
-        let atom = {
+        let number = {
             let parenthesized = p
                 .clone()
                 .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-                .map(Expr::group);
+                .map(Expr::group)
+                .labelled("Parentheses");
 
             let number = select! {
                 Token::Number(value) => Expr::number(value),
@@ -72,12 +71,53 @@ where
             parenthesized.or(number)
         };
 
-        // TODO: manage bang operator, e.g. boolean
-        just(Token::Minus)
+        one_of(Token::Minus)
             .repeated()
-            .foldr(atom, Expr::unary)
-            .labelled("Unary")
+            .foldr(number, Expr::unary)
+            .labelled("-")
     })
+}
+
+pub fn bang<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    recursive(|p| {
+        let primary = {
+            let parenthesized = p
+                .clone()
+                .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+                .map(Expr::group)
+                .labelled("Parentheses");
+
+            let primary = select! {
+                Token::NilKw => Expr::Literal(Literal::Nil),
+                Token::TrueKw => Expr::Literal(Literal::True),
+                Token::FalseKw => Expr::Literal(Literal::False),
+                Token::String(string) => Expr::Literal(Literal::String(string)),
+                Token::Number(value) => Expr::number(value),
+                Token::Ident(ident) => Expr::ident(ident),
+            }
+            .labelled("Primary");
+
+            parenthesized.or(primary)
+        };
+
+        one_of(Token::Bang)
+            .repeated()
+            .foldr(primary, Expr::unary)
+            .labelled("!")
+    })
+}
+
+/// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)`
+pub fn unary_expr<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    recursive(|_p| bang().or(negate()))
 }
 
 #[cfg(test)]
@@ -93,11 +133,27 @@ mod tests {
     }
 
     #[test]
-    fn parses_unary_expressions() {
+    fn parses_unary_negate_expressions() {
         assert!(parse_unary("-32").is_ok());
         assert!(parse_unary("--32").is_ok());
         assert!(parse_unary("---(32)").is_ok());
         assert!(parse_unary("-((32))").is_ok());
         assert!(parse_unary("-abc").is_ok());
+    }
+
+    #[test]
+    fn detects_invalid_negate_expressions() {
+        assert!(parse_unary("-true").is_err());
+        assert!(parse_unary("-(-false)").is_err());
+        assert!(parse_unary("-\"hello\"").is_err());
+    }
+
+    #[test]
+    fn parses_unary_bang_expressions() {
+        assert!(parse_unary("!true").is_ok());
+        assert!(parse_unary("!!false").is_ok());
+        assert!(parse_unary("!0.0").is_ok());
+        assert!(parse_unary("!\"hello\"").is_ok());
+        assert!(parse_unary("!!!variable").is_ok());
     }
 }

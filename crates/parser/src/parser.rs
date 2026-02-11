@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, span::SimpleSpan};
 use ci_scanner::{Scanner, Token};
 
-use crate::{Expr, binary::binary_expr, literal::primary, unary::unary_expr};
+use crate::{Expr, ParserError, binary::binary_expr, literal::primary, unary::unary_expr};
 
 /// Implements the parser combinator.
 pub fn parser<'tokens, I>()
@@ -22,27 +22,32 @@ impl<'a> LoxParser<'a> {
         Self { scanner }
     }
 
+    /// Creates a [`LoxParser`] from input, avoiding to expose the [`Scanner`].
+    pub fn scan(input: &'a str) -> Self {
+        LoxParser::new(Scanner::new(input))
+    }
+
     /// Expose source
     pub fn source(&self) -> &'a str {
         self.scanner.source()
     }
 
     /// Parse the incoming tokens
-    pub fn parse(self) -> Result<Expr, Vec<Rich<'a, Token>>> {
-        parser().parse(self.scanner.scan_tokens()).into_result()
+    pub fn parse(self) -> Result<Expr, Vec<ParserError>> {
+        parser()
+            .parse(self.scanner.scan_tokens())
+            .into_result()
+            .map_err(|errors| errors.iter().map(|error| error.into()).collect::<Vec<_>>())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::LoxParser;
-    use ci_scanner::Scanner;
 
     #[test]
     fn test_parser() {
-        let scanner: Scanner<'_> = Scanner::new("var language = \"lox\"");
-        let _result = LoxParser::new(scanner).parse();
+        let _result = LoxParser::scan("var language = \"lox\"").parse();
         // TODO: implement parser to support above lox source.
-        // assert!(result.is_ok());
     }
 }

@@ -28,12 +28,25 @@ pub enum Literal {
     False,
 }
 
+impl Literal {
+    pub fn cast(token: Token) -> Option<Self> {
+        match token {
+            Token::NilKw => Some(Self::Nil),
+            Token::TrueKw => Some(Self::True),
+            Token::FalseKw => Some(Self::False),
+            Token::Number(value) => Some(Self::Number(value)),
+            Token::String(string) => Some(Self::String(string)),
+            _ => None,
+        }
+    }
+}
+
 impl std::fmt::Display for Literal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Literal::Nil => write!(f, "nil"),
             Literal::Number(value) => write!(f, "{value}"),
-            Literal::String(quoted) => write!(f, "\"{quoted}\""),
+            Literal::String(string) => write!(f, "\"{string}\""),
             Literal::True => write!(f, "true"),
             Literal::False => write!(f, "false"),
         }
@@ -53,7 +66,7 @@ where
         Token::TrueKw => Expr::Literal(Literal::True),
         Token::FalseKw => Expr::Literal(Literal::False),
     }
-    .labelled("Literal")
+    .labelled("literal")
 }
 
 /// Parses primary expression following this rule:
@@ -106,7 +119,7 @@ mod tests {
         assert_parse_literal("false", Literal::False);
         assert_parse_literal("nil", Literal::Nil);
         assert_parse_literal("1.23", Literal::Number(1.23));
-        assert_parse_literal("\"hello\"", Literal::String("\"hello\"".to_string()));
+        assert_parse_literal("\"hello\"", Literal::String("hello".to_string()));
     }
 
     #[test]

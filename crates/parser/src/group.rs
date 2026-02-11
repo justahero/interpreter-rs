@@ -2,7 +2,7 @@ use crate::Expr;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupExpr {
-    expr: Expr,
+    pub expr: Expr,
 }
 
 impl std::fmt::Display for GroupExpr {

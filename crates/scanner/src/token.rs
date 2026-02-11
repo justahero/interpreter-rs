@@ -5,7 +5,7 @@ use thiserror::Error;
 pub enum LexerError {
     #[error("unknown syntax")]
     #[default]
-    Other,
+    Syntax,
 }
 
 /// Token enum
@@ -93,12 +93,13 @@ pub enum Token {
 
     #[regex(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", |lex| lex.slice().parse::<f64>().unwrap())]
     Number(f64),
-    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().to_owned())]
+    #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().replace("\"", "").to_owned())]
     String(String),
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
     Ident(String),
 
-    Error(String),
+    /// Indicates an issue with syntax during scanning
+    SyntaxError(String),
 }
 
 #[allow(dead_code)]
@@ -106,6 +107,19 @@ impl Token {
     /// Returns true if the token is a trivia token, e.g. comment
     pub fn is_trivia(&self) -> bool {
         matches!(self, Self::InlineComment(_))
+    }
+
+    /// Returns true if the token is a literal
+    pub fn is_literal(&self) -> bool {
+        matches!(
+            self,
+            Self::NilKw | Self::TrueKw | Self::FalseKw | Self::Number(_) | Self::String(_)
+        )
+    }
+
+    /// Returns true if the token is an ident
+    pub fn is_ident(&self) -> bool {
+        matches!(self, Self::Ident(_))
     }
 
     /// Returns true if the token is a number
@@ -124,6 +138,11 @@ impl Token {
             self,
             Self::Greater | Self::GreaterEqual | Self::Less | Self::LessEqual
         )
+    }
+
+    /// Returns true if the token is an unary operator
+    pub fn is_unary(&self) -> bool {
+        matches!(self, Self::Bang | Self::Minus)
     }
 
     /// Returns true if the token kind is a keyword
@@ -151,7 +170,7 @@ impl Token {
 
     /// Returns true, if this TokenKind is an error
     pub fn is_error(&self) -> bool {
-        matches!(self, Token::Error(_))
+        matches!(self, Token::SyntaxError(_))
     }
 }
 
@@ -197,7 +216,7 @@ impl std::fmt::Display for Token {
             Self::Number(number) => write!(f, "{number}"),
             Self::String(literal) => write!(f, "\"{literal}\""),
             Self::Ident(ident) => write!(f, "{ident}"),
-            Self::Error(s) => write!(f, "{s}"),
+            Self::SyntaxError(s) => write!(f, "{s}"),
         }
     }
 }
@@ -220,5 +239,11 @@ mod tests {
     #[test]
     fn is_trivia() {
         assert!(Token::InlineComment("bla".to_string()).is_trivia());
+    }
+
+    #[test]
+    fn scan_string() {
+        let mut lexer = Token::lexer("\"hello\"");
+        assert_eq!(lexer.next(), Some(Ok(Token::String("hello".to_string()))));
     }
 }
