@@ -66,7 +66,7 @@ where
         Token::TrueKw => Expr::Literal(Literal::True),
         Token::FalseKw => Expr::Literal(Literal::False),
     }
-    .labelled("Literal")
+    .labelled("literal")
 }
 
 /// Parses primary expression following this rule:
