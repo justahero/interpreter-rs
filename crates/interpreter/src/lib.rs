@@ -74,6 +74,17 @@ impl Value {
     pub fn is_truthy(&self) -> bool {
         !matches!(self, Value::Nil | Value::Bool(false))
     }
+
+    /// In Lox equality can be tested with different types.
+    pub fn is_equal(&self, other: &Value) -> bool {
+        match (self, other) {
+            (Value::Nil, Value::Nil) => true,
+            (Value::Bool(l), Value::Bool(r)) => l == r,
+            (Value::Number(l), Value::Number(r)) => l == r,
+            (Value::String(l), Value::String(r)) => l.eq(r),
+            _ => false,
+        }
+    }
 }
 
 /// Trait expressions implement to evaluate to a [`Value`].
@@ -93,5 +104,14 @@ mod tests {
         assert!(Value::Bool(true).is_truthy());
         assert!(Value::Number(1.0).is_truthy());
         assert!(Value::String("hello".to_string()).is_truthy());
+    }
+
+    #[test]
+    fn test_is_equal() {
+        assert!(Value::Nil.is_equal(&Value::Nil));
+        assert!(Value::Bool(true).is_equal(&Value::Bool(true)));
+        assert!(!Value::Bool(true).is_equal(&Value::Bool(false)));
+        assert!(Value::Number(1.0).is_equal(&Value::Number(1.0)));
+        assert!(!Value::Number(1.0).is_equal(&Value::string("hello")));
     }
 }

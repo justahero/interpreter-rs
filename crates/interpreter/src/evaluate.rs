@@ -69,6 +69,10 @@ impl Evaluate for BinaryExpr {
             }
             (BinaryOp::Slash, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
             (BinaryOp::Star, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
+            (BinaryOp::Greater, Value::Number(l), Value::Number(r)) => Value::Bool(l > r),
+            (BinaryOp::GreaterEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l >= r),
+            (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),
+            (BinaryOp::LessEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l <= r),
             _ => return Err(RuntimeError::BinaryOpMismatch(self.op, lhs, rhs)),
         };
 
