@@ -21,19 +21,19 @@ pub enum BinaryOp {
 
 // TODO: replace with TryFrom and handle the Err in parser.
 impl BinaryOp {
-    pub fn cast(token: Token) -> Self {
+    pub fn cast(token: Token) -> Option<Self> {
         match token {
-            Token::BangEqual => BinaryOp::BangEqual,
-            Token::EqualEqual => BinaryOp::EqualEqual,
-            Token::Less => BinaryOp::Less,
-            Token::LessEqual => BinaryOp::LessEqual,
-            Token::Greater => BinaryOp::Greater,
-            Token::GreaterEqual => BinaryOp::GreaterEqual,
-            Token::Slash => BinaryOp::Slash,
-            Token::Star => BinaryOp::Star,
-            Token::Minus => BinaryOp::Minus,
-            Token::Plus => BinaryOp::Plus,
-            _ => panic!("Unallowed token given: {token}"),
+            Token::BangEqual => Some(BinaryOp::BangEqual),
+            Token::EqualEqual => Some(BinaryOp::EqualEqual),
+            Token::Less => Some(BinaryOp::Less),
+            Token::LessEqual => Some(BinaryOp::LessEqual),
+            Token::Greater => Some(BinaryOp::Greater),
+            Token::GreaterEqual => Some(BinaryOp::GreaterEqual),
+            Token::Slash => Some(BinaryOp::Slash),
+            Token::Star => Some(BinaryOp::Star),
+            Token::Minus => Some(BinaryOp::Minus),
+            Token::Plus => Some(BinaryOp::Plus),
+            _ => None,
         }
     }
 }
