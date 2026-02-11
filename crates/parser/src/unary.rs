@@ -72,8 +72,8 @@ where
             parenthesized.or(number)
         };
 
-        // TODO: manage bang operator, e.g. boolean
-        just(Token::Minus)
+        any()
+            .filter(Token::is_unary)
             .repeated()
             .foldr(atom, Expr::unary)
             .labelled("Unary")

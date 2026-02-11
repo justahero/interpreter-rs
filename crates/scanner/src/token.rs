@@ -126,6 +126,11 @@ impl Token {
         )
     }
 
+    /// Returns true if the token is an unary operator
+    pub fn is_unary(&self) -> bool {
+        matches!(self, Self::Bang | Self::Minus)
+    }
+
     /// Returns true if the token kind is a keyword
     pub fn is_keyword(&self) -> bool {
         matches!(

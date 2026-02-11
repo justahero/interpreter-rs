@@ -19,7 +19,6 @@ pub enum BinaryOp {
     Plus,
 }
 
-// TODO: replace with TryFrom and handle the Err in parser.
 impl BinaryOp {
     pub fn cast(token: Token) -> Option<Self> {
         match token {
