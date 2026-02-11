@@ -132,6 +132,7 @@ dependencies = [
 name = "ci-interpreter"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "ci-parser",
  "thiserror",
 ]

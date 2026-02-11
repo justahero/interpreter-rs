@@ -93,11 +93,26 @@ mod tests {
     }
 
     #[test]
-    fn parses_unary_expressions() {
+    fn parses_unary_negate_expressions() {
         assert!(parse_unary("-32").is_ok());
         assert!(parse_unary("--32").is_ok());
         assert!(parse_unary("---(32)").is_ok());
         assert!(parse_unary("-((32))").is_ok());
         assert!(parse_unary("-abc").is_ok());
+    }
+
+    #[test]
+    fn detects_invalid_negate_expressions() {
+        assert!(parse_unary("-true").is_err());
+        assert!(parse_unary("-(-false)").is_err());
+        assert!(parse_unary("-\"hello\"").is_err());
+    }
+
+    #[test]
+    fn parses_unary_bang_expressions() {
+        assert!(parse_unary("!true").is_ok());
+        assert!(parse_unary("!!false").is_ok());
+        assert!(parse_unary("!0.0").is_ok());
+        assert!(parse_unary("!\"hello\"").is_ok());
     }
 }

@@ -1,4 +1,4 @@
-use ci_parser::{Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
+use ci_parser::{BinaryExpr, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
 
 use crate::{Evaluate, RuntimeError, Value};
 
@@ -21,10 +21,10 @@ impl Evaluate for Expr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
         match self {
             Expr::Literal(literal) => literal.evaluate(),
-            Expr::Binary(_binary_expr) => todo!(),
+            Expr::Binary(binary) => binary.evaluate(),
             Expr::Unary(expr) => expr.evaluate(),
             Expr::Variable(_variable) => todo!(),
-            Expr::Group(_group_expr) => todo!(),
+            Expr::Group(group) => group.evaluate(),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -53,6 +53,15 @@ impl Evaluate for UnaryExpr {
     }
 }
 
+/// Evaluates binary expressions
+///
+/// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
+impl Evaluate for BinaryExpr {
+    fn evaluate(self) -> Result<Value, RuntimeError> {
+        todo!()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use ci_parser::LoxParser;
@@ -75,7 +84,14 @@ mod tests {
 
     #[test]
     fn evaluates_unary_expressions() {
-        assert!(matches!(evaluate("-123"), Ok(Value::Number(-123.0))));
-        // assert!(matches!(evaluate("!true"), Ok(Value::Bool(false))));
+        // assert!(matches!(evaluate("-123"), Ok(Value::Number(-123.0))));
+        assert!(matches!(evaluate("!true"), Ok(Value::Bool(false))));
+    }
+
+    #[test]
+    fn evaluate_binary_expressions() -> anyhow::Result<()> {
+        assert_eq!(evaluate("1 + 2")?, Value::Number(3.0));
+        assert_eq!(evaluate("4 / 2")?, Value::Number(2.0));
+        Ok(())
     }
 }

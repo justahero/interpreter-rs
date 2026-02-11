@@ -5,7 +5,7 @@ use thiserror::Error;
 pub enum LexerError {
     #[error("unknown syntax")]
     #[default]
-    Other,
+    Syntax,
 }
 
 /// Token enum
@@ -98,7 +98,8 @@ pub enum Token {
     #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
     Ident(String),
 
-    Error(String),
+    /// Indicates an issue with syntax during scanning
+    SyntaxError(String),
 }
 
 #[allow(dead_code)]
@@ -156,7 +157,7 @@ impl Token {
 
     /// Returns true, if this TokenKind is an error
     pub fn is_error(&self) -> bool {
-        matches!(self, Token::Error(_))
+        matches!(self, Token::SyntaxError(_))
     }
 }
 
@@ -202,7 +203,7 @@ impl std::fmt::Display for Token {
             Self::Number(number) => write!(f, "{number}"),
             Self::String(literal) => write!(f, "\"{literal}\""),
             Self::Ident(ident) => write!(f, "{ident}"),
-            Self::Error(s) => write!(f, "{s}"),
+            Self::SyntaxError(s) => write!(f, "{s}"),
         }
     }
 }

@@ -8,5 +8,6 @@ repository.workspace = true
 version.workspace = true
 
 [dependencies]
+anyhow = "1.0"
 thiserror = "2.0"
 ci-parser.workspace = true

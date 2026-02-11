@@ -28,6 +28,19 @@ pub enum Literal {
     False,
 }
 
+impl Literal {
+    pub fn cast(token: Token) -> Option<Self> {
+        match token {
+            Token::NilKw => Some(Self::Nil),
+            Token::TrueKw => Some(Self::True),
+            Token::FalseKw => Some(Self::False),
+            Token::Number(value) => Some(Self::Number(value)),
+            Token::String(string) => Some(Self::String(string)),
+            _ => None,
+        }
+    }
+}
+
 impl std::fmt::Display for Literal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
