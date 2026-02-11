@@ -4,7 +4,6 @@ mod interpreter;
 use ci_parser::{BinaryOp, ParserError};
 pub use interpreter::Interpreter;
 
-/// TODO: add extra trait or method to generate a useful ariadne error report from this type.
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
     #[error("Failed to parse input: {0:?}")]
@@ -13,6 +12,8 @@ pub enum RuntimeError {
     TypeMismatch(String, String),
     #[error("Binary operation '{0}' with incompaible values: {1} and {2}")]
     BinaryOpMismatch(BinaryOp, Value, Value),
+    #[error("Division by zero")]
+    DividedByZero,
 }
 
 impl RuntimeError {

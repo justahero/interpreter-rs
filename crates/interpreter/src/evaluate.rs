@@ -67,6 +67,9 @@ impl Evaluate for BinaryExpr {
             (BinaryOp::Plus, Value::String(l), Value::String(r)) => {
                 Value::String(format!("{l}{r}"))
             }
+            (BinaryOp::Slash, Value::Number(_), Value::Number(0.0)) => {
+                return Err(RuntimeError::DividedByZero);
+            }
             (BinaryOp::Slash, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
             (BinaryOp::Star, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
             (BinaryOp::Greater, Value::Number(l), Value::Number(r)) => Value::Bool(l > r),
