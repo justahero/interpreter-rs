@@ -15,9 +15,8 @@ pub use expr::Expr;
 pub use group::GroupExpr;
 pub use literal::Literal;
 pub use parser::LoxParser;
+pub use statement::Statement;
 pub use unary::{UnaryExpr, UnaryOp};
-
-use crate::statement::Statement;
 
 pub type ExprResult<'tokens> = Result<Expr, Vec<Rich<'tokens, Token>>>;
 pub type StmtResult<'tokens> = Result<Statement, Vec<Rich<'tokens, Token>>>;

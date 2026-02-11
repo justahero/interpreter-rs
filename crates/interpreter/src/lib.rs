@@ -1,7 +1,9 @@
 mod evaluate;
+mod execute;
 mod interpreter;
 
 use ci_parser::{BinaryOp, ParserError};
+pub use execute::Execute;
 pub use interpreter::Interpreter;
 
 #[derive(Debug, thiserror::Error)]
@@ -86,12 +88,6 @@ impl Value {
             _ => false,
         }
     }
-}
-
-/// Trait expressions implement to evaluate to a [`Value`].
-pub trait Evaluate {
-    /// Evaluate an expression to a Value.
-    fn evaluate(self) -> Result<Value, RuntimeError>;
 }
 
 #[cfg(test)]

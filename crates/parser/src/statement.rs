@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, parser::parser};
+use crate::{Expr, parser::expr_parser};
 
 #[derive(Debug)]
 pub enum Statement {
@@ -23,7 +23,7 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     just(Token::PrintKw)
-        .then(parser())
+        .then(expr_parser())
         .then(just(Token::Semicolon))
         .map(|((_, expr), _)| Statement::print(expr))
         .labelled("print")
@@ -52,5 +52,10 @@ mod tests {
     #[test]
     fn parse_print_statement() {
         assert!(parse_stmt("print \"hello world\";").is_ok());
+    }
+
+    #[test]
+    fn parse_invalid_print_statement() {
+        assert!(parse_stmt("print \"hello world\";;").is_err());
     }
 }
