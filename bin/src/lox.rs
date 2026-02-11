@@ -1,7 +1,7 @@
 use ariadne::{Color, Label, Report, ReportKind, Source};
+use ci_parser::LoxParser;
+use ci_scanner::Scanner;
 use clap::Parser;
-use interpreter_parser::LoxParser;
-use interpreter_scanner::Scanner;
 
 #[derive(Parser, Debug)]
 struct Cli {

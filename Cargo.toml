@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/parser", "crates/scanner", "bin"]
+members = ["crates/interpreter", "crates/parser", "crates/scanner", "bin"]
 resolver = "3"
 
 [workspace.package]
@@ -10,5 +10,6 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-interpreter-parser = { version = "0.1.0", path = "crates/parser", default-features = false }
-interpreter-scanner = { version = "0.1.0", path = "crates/scanner", default-features = false }
+ci-interpreter = { version = "0.1.0", path = "crates/interpreter", default-features = false }
+ci-parser = { version = "0.1.0", path = "crates/parser", default-features = false }
+ci-scanner = { version = "0.1.0", path = "crates/scanner", default-features = false }

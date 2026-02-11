@@ -1,5 +1,5 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, span::SimpleSpan};
-use interpreter_scanner::{Scanner, Token};
+use ci_scanner::{Scanner, Token};
 
 use crate::{Expr, binary::binary_expr, literal::primary, unary::unary_expr};
 
@@ -36,7 +36,7 @@ impl<'a> LoxParser<'a> {
 #[cfg(test)]
 mod tests {
     use crate::LoxParser;
-    use interpreter_scanner::Scanner;
+    use ci_scanner::Scanner;
 
     #[test]
     fn test_parser() {

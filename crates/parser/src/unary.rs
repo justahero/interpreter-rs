@@ -1,5 +1,5 @@
 use chumsky::{error::Rich, input::ValueInput, prelude::*, span::SimpleSpan};
-use interpreter_scanner::Token;
+use ci_scanner::Token;
 
 use crate::Expr;
 
@@ -73,7 +73,7 @@ where
 #[cfg(test)]
 mod tests {
     use chumsky::{Parser, error::Rich};
-    use interpreter_scanner::Token;
+    use ci_scanner::Token;
 
     use crate::{Expr, tests::scan_tokens, unary::unary_expr};
 

@@ -7,8 +7,8 @@ mod unary;
 
 pub use binary::{BinaryExpr, BinaryOp};
 use chumsky::error::Rich;
+use ci_scanner::Token;
 pub use expr::Expr;
-use interpreter_scanner::Token;
 pub use literal::Literal;
 pub use parser::LoxParser;
 pub use unary::{UnaryExpr, UnaryOp};
@@ -29,7 +29,7 @@ pub(crate) mod tests {
         input::{BoxedStream, MappedInput},
         span::SimpleSpan,
     };
-    use interpreter_scanner::{Scanner, Token};
+    use ci_scanner::{Scanner, Token};
 
     /// Helper function to return Result
     pub fn scan_tokens(

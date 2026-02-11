@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
-use interpreter_scanner::Token;
+use ci_scanner::Token;
 
 use crate::{Expr, unary::unary_expr};
 
@@ -125,7 +125,7 @@ impl std::fmt::Display for BinaryExpr {
 #[cfg(test)]
 mod tests {
     use chumsky::{Parser, error::Rich};
-    use interpreter_scanner::Token;
+    use ci_scanner::Token;
 
     use super::binary_expr;
     use crate::{Expr, tests::scan_tokens};
