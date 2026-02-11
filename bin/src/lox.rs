@@ -1,3 +1,5 @@
+use std::io::Write;
+
 use ariadne::{Color, Label, Report, ReportKind, Source};
 use ci_interpreter::Execute;
 use ci_parser::LoxParser;
@@ -33,13 +35,16 @@ fn run_file(filename: &str) -> anyhow::Result<()> {
 
 fn run_prompt() -> anyhow::Result<()> {
     let stdin = std::io::stdin();
+    let mut line = 1;
     println!("Welcome to Lox");
 
     loop {
-        print!("> ");
+        print!("lox:{line:03}> ");
+        std::io::stdout().flush().expect("Failed to flush stdout");
 
         let mut buffer = String::new();
         stdin.read_line(&mut buffer)?;
+        line += 1;
 
         if buffer.is_empty() {
             return Ok(());
