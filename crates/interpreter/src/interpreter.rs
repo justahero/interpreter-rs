@@ -1,20 +1,20 @@
-use ci_parser::LoxParser;
+use ci_parser::Expr;
 
 use crate::{Evaluate, RuntimeError, Value};
 
 #[derive(Debug)]
-pub struct Interpreter<'a> {
-    pub parser: LoxParser<'a>,
+pub struct Interpreter {
+    pub expr: Expr,
 }
 
-impl<'a> Interpreter<'a> {
-    pub fn new(parser: LoxParser<'a>) -> Self {
-        Self { parser }
+impl Interpreter {
+    pub fn new(expr: Expr) -> Self {
+        Self { expr }
     }
 
     /// Main entry point to start evaluation.
     pub fn evaluate(self) -> Result<Value, RuntimeError> {
-        self.parser.parse()?.evaluate()
+        self.expr.evaluate()
     }
 }
 

@@ -48,7 +48,10 @@ impl<'a> Scanner<'a> {
     pub fn scan(self) -> impl Iterator<Item = (Token, SimpleSpan)> {
         self.lexer.spanned().map(|(result, span)| match result {
             Ok(token) => (token, SimpleSpan::from(span)),
-            Err(error) => (Token::SyntaxError(error.to_string()), SimpleSpan::from(span)),
+            Err(error) => (
+                Token::SyntaxError(error.to_string()),
+                SimpleSpan::from(span),
+            ),
         })
     }
 

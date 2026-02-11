@@ -81,7 +81,8 @@ mod tests {
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
-        Interpreter::new(LoxParser::scan(input)).evaluate()
+        let expr = LoxParser::scan(input).parse()?;
+        Interpreter::new(expr).evaluate()
     }
 
     #[test]

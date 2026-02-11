@@ -143,6 +143,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ariadne",
+ "ci-interpreter",
  "ci-parser",
  "ci-scanner",
  "clap",

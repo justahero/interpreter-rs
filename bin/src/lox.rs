@@ -1,4 +1,5 @@
 use ariadne::{Color, Label, Report, ReportKind, Source};
+use ci_interpreter::Interpreter;
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
@@ -55,7 +56,11 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
     let parser = LoxParser::new(Scanner::new(source));
     match parser.parse() {
         Ok(expr) => {
-            println!("Successfully parsed source: {expr:?}");
+            let value = Interpreter::new(expr).evaluate();
+            match value {
+                Ok(value) => println!("{value}"),
+                Err(error) => eprintln!("Runtime error: {error}"),
+            }
         }
         Err(errors) => {
             for err in errors {
