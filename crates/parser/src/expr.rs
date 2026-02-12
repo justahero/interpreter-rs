@@ -56,11 +56,6 @@ impl Expr {
         Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
     }
 
-    pub fn logic(lhs: Spanned<Expr>, token: Token, rhs: Spanned<Expr>) -> Self {
-        let op = BinaryOp::cast(token).expect("Failed to cast token");
-        Self::binary(lhs, op, rhs)
-    }
-
     pub fn number(value: f64) -> Self {
         Self::Literal(Literal::Number(value))
     }

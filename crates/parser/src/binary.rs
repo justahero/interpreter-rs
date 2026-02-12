@@ -54,6 +54,7 @@ impl std::fmt::Display for BinaryOp {
     }
 }
 
+/// Combines all possible binary expression parsers with precedence.
 pub(crate) fn binary_expr<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
 where
@@ -80,41 +81,43 @@ where
             })
             .labelled("factor");
 
+        let op = just(Token::Plus)
+            .to(BinaryOp::Add)
+            .or(just(Token::Minus).to(BinaryOp::Subtract));
         let term = factor
             .clone()
-            .foldl_with(
-                one_of([Token::Plus, Token::Minus]).then(factor).repeated(),
-                |lhs, (op, rhs), e| {
-                    let lhs = lhs.with_span(e.span());
-                    let rhs = rhs.with_span(e.span());
-                    Expr::logic(lhs, op, rhs)
-                },
-            )
+            .foldl_with(op.then(factor).repeated(), |lhs, (op, rhs), e| {
+                let lhs = lhs.with_span(e.span());
+                let rhs = rhs.with_span(e.span());
+                Expr::binary(lhs, op, rhs)
+            })
             .labelled("term");
 
-        let euqality = term
+        let op = just(Token::BangEqual)
+            .to(BinaryOp::BangEqual)
+            .or(just(Token::EqualEqual).to(BinaryOp::EqualEqual));
+        let equality = term
             .clone()
-            .foldl_with(
-                any().filter(Token::is_equality).then(term).repeated(),
-                |lhs, (op, rhs), e| {
-                    let lhs = lhs.with_span(e.span());
-                    let rhs = rhs.with_span(e.span());
-                    Expr::logic(lhs, op, rhs)
-                },
-            )
+            .foldl_with(op.then(term).repeated(), |lhs, (op, rhs), e| {
+                let lhs = lhs.with_span(e.span());
+                let rhs = rhs.with_span(e.span());
+                Expr::binary(lhs, op, rhs)
+            })
             .labelled("equality");
 
         // handle comparison operators
-        euqality
+        let op = just(Token::Greater)
+            .to(BinaryOp::Greater)
+            .or(just(Token::GreaterEqual).to(BinaryOp::GreaterEqual))
+            .or(just(Token::Less).to(BinaryOp::Less))
+            .or(just(Token::LessEqual).to(BinaryOp::LessEqual));
+        equality
             .clone()
-            .foldl_with(
-                any().filter(Token::is_comparison).then(euqality).repeated(),
-                |lhs, (op, rhs), e| {
-                    let lhs = lhs.with_span(e.span());
-                    let rhs = rhs.with_span(e.span());
-                    Expr::logic(lhs, op, rhs)
-                },
-            )
+            .foldl_with(op.then(equality).repeated(), |lhs, (op, rhs), e| {
+                let lhs = lhs.with_span(e.span());
+                let rhs = rhs.with_span(e.span());
+                Expr::binary(lhs, op, rhs)
+            })
             .labelled("comparison")
     })
 }
