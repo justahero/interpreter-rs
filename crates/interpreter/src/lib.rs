@@ -2,14 +2,12 @@ mod evaluate;
 mod execute;
 mod interpreter;
 
-use ci_parser::{BinaryOp, ParserError};
+use ci_parser::BinaryOp;
 pub use execute::Execute;
 pub use interpreter::Interpreter;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
-    #[error("Failed to parse input: {0:?}")]
-    ParserError(Vec<ParserError>),
     #[error("Type mismatch, expected: {0}, found: {1}")]
     TypeMismatch(String, String),
     #[error("Binary operation '{0}' with incompaible values: {1} and {2}")]
@@ -21,12 +19,6 @@ pub enum RuntimeError {
 impl RuntimeError {
     pub fn type_mismatch(expected: &str, found: &Value) -> Self {
         Self::TypeMismatch(expected.to_string(), found.r#type())
-    }
-}
-
-impl From<Vec<ParserError>> for RuntimeError {
-    fn from(errors: Vec<ParserError>) -> Self {
-        Self::ParserError(errors)
     }
 }
 

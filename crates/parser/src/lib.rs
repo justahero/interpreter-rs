@@ -18,6 +18,9 @@ pub use parser::LoxParser;
 pub use statement::Statement;
 pub use unary::{UnaryExpr, UnaryOp};
 
+// Re-export types
+pub use chumsky::span::{SimpleSpan, Spanned};
+
 pub type ExprResult<'tokens> = Result<Expr, Vec<Rich<'tokens, Token>>>;
 pub type StmtResult<'tokens> = Result<Statement, Vec<Rich<'tokens, Token>>>;
 

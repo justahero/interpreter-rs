@@ -54,7 +54,7 @@ impl Evaluate for UnaryExpr {
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
-                _ => Err(RuntimeError::type_mismatch("number", &value)),
+                _ => unimplemented!(), // _ => Err(RuntimeError::type_mismatch("number", &value)),
             },
             UnaryOp::Bang => Ok(Value::Bool(!value.is_truthy())),
         }
@@ -97,7 +97,9 @@ mod tests {
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
-        let expr = LoxParser::scan(input).parse()?;
+        let expr = LoxParser::scan(input)
+            .parse()
+            .expect("Failed to parse source");
         Interpreter::new(expr).evaluate()
     }
 

@@ -69,6 +69,7 @@ where
 
         let unary = parenthesized.or(unary_expr());
 
+        // TODO: fix spans
         let op = just(Token::Star)
             .to(BinaryOp::Mul)
             .or(just(Token::Slash).to(BinaryOp::Div));
