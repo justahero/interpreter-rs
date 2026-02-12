@@ -5,7 +5,7 @@ use ci_scanner::Token;
 
 use crate::{Expr, unary::unary_expr};
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinaryOp {
     BangEqual,
     EqualEqual,
@@ -33,6 +33,18 @@ impl BinaryOp {
             Token::Minus => Some(BinaryOp::Subtract),
             Token::Plus => Some(BinaryOp::Add),
             _ => None,
+        }
+    }
+
+    /// Returns the supported types of the binary operator.
+    pub fn supported_types(&self) -> &[&str] {
+        match self {
+            BinaryOp::BangEqual | BinaryOp::EqualEqual => &["bool"],
+            BinaryOp::Less | BinaryOp::LessEqual | BinaryOp::Greater | BinaryOp::GreaterEqual => {
+                &["number"]
+            }
+            BinaryOp::Div | BinaryOp::Mul | BinaryOp::Subtract => &["number"],
+            BinaryOp::Add => &["number", "string"],
         }
     }
 }

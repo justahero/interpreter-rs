@@ -1,5 +1,5 @@
-use ariadne::{Color, Label, Report, ReportKind};
-use ci_interpreter::RuntimeError;
+use ariadne::{Color, Fmt, Label, Report, ReportKind};
+use ci_interpreter::{BinaryOpMismatchError, RuntimeError};
 use ci_parser::ParserError;
 
 pub type ErrorReport<'r> = ariadne::Report<'r, (String, std::ops::Range<usize>)>;
@@ -9,9 +9,43 @@ pub trait Reporter {
     fn report(&self, filename: &str) -> ErrorReport<'_>;
 }
 
+impl Reporter for BinaryOpMismatchError {
+    fn report(&self, filename: &str) -> ErrorReport<'_> {
+        let filename = filename.to_string();
+        let BinaryOpMismatchError { left, right, op } = self;
+
+        let total_span = left.span.start..right.span.end;
+        let left_label = Label::new((filename.clone(), left.span.clone()))
+            .with_message(format!("is of type {}", left.type_name()))
+            .with_color(Color::Blue);
+        let right_label = Label::new((filename.clone(), right.span.clone()))
+            .with_message(format!("is of type {}", right.type_name()))
+            .with_color(Color::Green);
+
+        let op_types = op.supported_types().join(", ");
+        let note = format!(
+            "Both values of binary operator '{}' must coerce to type '{}'",
+            op.fg(Color::Green),
+            op_types.fg(Color::Green)
+        );
+
+        Report::build(ReportKind::Error, (filename.clone(), total_span))
+            .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+            .with_code(3)
+            .with_message(self.to_string())
+            .with_label(left_label)
+            .with_label(right_label)
+            .with_note(note)
+            .finish()
+    }
+}
+
 impl Reporter for RuntimeError {
-    fn report(&self, _filename: &str) -> ErrorReport<'_> {
-        unimplemented!()
+    fn report(&self, filename: &str) -> ErrorReport<'_> {
+        match self {
+            RuntimeError::BinaryOpMismatch(error) => error.report(filename),
+            _ => unimplemented!(),
+        }
     }
 }
 

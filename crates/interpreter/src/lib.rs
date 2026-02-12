@@ -1,24 +1,32 @@
+mod error;
 mod evaluate;
 mod execute;
 mod interpreter;
 
-use ci_parser::BinaryOp;
+use std::ops::Deref;
+
+pub use error::{BinaryOpMismatchError, RuntimeError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
 
-#[derive(Debug, thiserror::Error)]
-pub enum RuntimeError {
-    #[error("Type mismatch, expected: {0}, found: {1}")]
-    TypeMismatch(String, String),
-    #[error("Binary operation '{0}' with incompaible values: {1} and {2}")]
-    BinaryOpMismatch(BinaryOp, Value, Value),
-    #[error("Division by zero")]
-    DividedByZero,
+/// Type alias to group type with span.
+#[derive(Debug)]
+pub struct Spanned<T: ToString> {
+    pub value: T,
+    pub span: std::ops::Range<usize>,
 }
 
-impl RuntimeError {
-    pub fn type_mismatch(expected: &str, found: &Value) -> Self {
-        Self::TypeMismatch(expected.to_string(), found.r#type())
+impl<T: ToString> Spanned<T> {
+    pub fn new(value: T, span: std::ops::Range<usize>) -> Self {
+        Self { value, span }
+    }
+}
+
+impl<T: ToString> Deref for Spanned<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        &self.value
     }
 }
 
@@ -38,7 +46,7 @@ pub enum Value {
 }
 
 impl Value {
-    pub fn r#type(&self) -> String {
+    pub fn type_name(&self) -> String {
         let s = match self {
             Value::Nil => "nil",
             Value::Bool(_) => "bool",

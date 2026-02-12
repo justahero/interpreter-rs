@@ -1,6 +1,9 @@
 use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
 
-use crate::{RuntimeError, Value};
+use crate::{
+    Spanned, Value,
+    error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError},
+};
 
 /// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
@@ -54,7 +57,7 @@ impl Evaluate for UnaryExpr {
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
-                _ => unimplemented!(), // _ => Err(RuntimeError::type_mismatch("number", &value)),
+                _ => Err(TypeMismatchError::new(right.span, "Number", value).into()),
             },
             UnaryOp::Bang => Ok(Value::Bool(!value.is_truthy())),
         }
@@ -66,15 +69,17 @@ impl Evaluate for UnaryExpr {
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
-        let lhs = self.left.inner.evaluate()?;
-        let rhs = self.right.inner.evaluate()?;
+        let Self { left, right, op } = self;
 
-        let value = match (self.op, &lhs, &rhs) {
+        let lhs = left.inner.evaluate()?;
+        let rhs = right.inner.evaluate()?;
+
+        let value = match (op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
             (BinaryOp::Add, Value::Number(l), Value::Number(r)) => Value::Number(l + r),
             (BinaryOp::Add, Value::String(l), Value::String(r)) => Value::String(format!("{l}{r}")),
             (BinaryOp::Div, Value::Number(_), Value::Number(0.0)) => {
-                return Err(RuntimeError::DividedByZero);
+                return Err(RuntimeError::Unknown);
             }
             (BinaryOp::Div, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
             (BinaryOp::Mul, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
@@ -82,7 +87,11 @@ impl Evaluate for BinaryExpr {
             (BinaryOp::GreaterEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l >= r),
             (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),
             (BinaryOp::LessEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l <= r),
-            _ => return Err(RuntimeError::BinaryOpMismatch(self.op, lhs, rhs)),
+            _ => {
+                let lhs = Spanned::new(lhs, left.span.into_range());
+                let rhs = Spanned::new(rhs, right.span.into_range());
+                return Err(BinaryOpMismatchError::new(lhs, op, rhs).into());
+            }
         };
 
         Ok(value)
@@ -93,7 +102,7 @@ impl Evaluate for BinaryExpr {
 mod tests {
     use ci_parser::LoxParser;
 
-    use crate::{Interpreter, RuntimeError, Value};
+    use crate::{Interpreter, Value, error::RuntimeError};
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
