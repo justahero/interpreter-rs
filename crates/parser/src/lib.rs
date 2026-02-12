@@ -21,7 +21,7 @@ pub use unary::{UnaryExpr, UnaryOp};
 // Re-export types
 pub use chumsky::span::{SimpleSpan, Spanned};
 
-pub type ExprResult<'tokens> = Result<Expr, Vec<Rich<'tokens, Token>>>;
+pub type ExprResult<'tokens> = Result<Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
 pub type StmtResult<'tokens> = Result<Statement, Vec<Rich<'tokens, Token>>>;
 
 /// Generic parser error built from underlying [`chumsky::error::Rich`] object.

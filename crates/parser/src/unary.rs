@@ -55,7 +55,7 @@ impl std::fmt::Display for UnaryExpr {
 }
 
 pub fn negate<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -64,7 +64,6 @@ where
             let parenthesized = p
                 .clone()
                 .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-                .spanned()
                 .map(Expr::group)
                 .labelled("Parentheses");
 
@@ -79,16 +78,15 @@ where
 
         one_of(Token::Minus)
             .repeated()
-            .foldr_with(number, |token, expr, e| {
-                let spanned = expr.with_span(e.span());
-                Expr::unary(token, spanned)
+            .foldr_with(number.spanned(), |token, expr, e| {
+                Expr::unary(token, expr).with_span(e.span())
             })
             .labelled("-")
     })
 }
 
 pub fn bang<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -97,7 +95,6 @@ where
             let parenthesized = p
                 .clone()
                 .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-                .spanned()
                 .map(Expr::group)
                 .labelled("Parentheses");
 
@@ -116,9 +113,8 @@ where
 
         one_of(Token::Bang)
             .repeated()
-            .foldr_with(primary, |token, expr, e| {
-                let spanned = expr.with_span(e.span());
-                Expr::unary(token, spanned)
+            .foldr_with(primary.spanned(), |token, expr, e| {
+                Expr::unary(token, expr).with_span(e.span())
             })
             .labelled("!")
     })
@@ -126,7 +122,7 @@ where
 
 /// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)`
 pub fn unary_expr<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {

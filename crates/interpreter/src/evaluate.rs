@@ -100,7 +100,7 @@ mod tests {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        Interpreter::new(expr).evaluate()
+        Interpreter::new(expr.inner).evaluate()
     }
 
     #[test]

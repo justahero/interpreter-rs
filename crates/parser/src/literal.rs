@@ -5,7 +5,7 @@ use chumsky::{
     input::ValueInput,
     prelude::{just, recursive},
     select,
-    span::SimpleSpan,
+    span::{SimpleSpan, SpanWrap, Spanned},
 };
 use ci_scanner::Token;
 
@@ -55,7 +55,7 @@ impl std::fmt::Display for Literal {
 
 /// Parses all literals.
 pub fn literal<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -66,6 +66,7 @@ where
         Token::TrueKw => Expr::Literal(Literal::True),
         Token::FalseKw => Expr::Literal(Literal::False),
     }
+    .spanned()
     .labelled("literal")
 }
 
@@ -73,7 +74,7 @@ where
 ///
 /// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
 pub fn primary<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -81,8 +82,7 @@ where
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .spanned()
-            .map(Expr::group);
+            .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
         parenthesized.or(literal())
     })
 }
@@ -110,7 +110,9 @@ mod tests {
     #[track_caller]
     fn assert_parse_literal(input: &str, literal: Literal) {
         let result = parse_literal(input);
-        assert_eq!(result, Ok(Expr::Literal(literal)));
+        assert!(result.is_ok());
+        let expr = result.expect("Failed to get expr");
+        assert_eq!(expr.inner, Expr::Literal(literal));
     }
 
     #[test]
