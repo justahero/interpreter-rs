@@ -68,16 +68,16 @@ where
 
         let unary = parenthesized.or(unary_expr());
 
+        let op = just(Token::Star)
+            .to(BinaryOp::Mul)
+            .or(just(Token::Slash).to(BinaryOp::Div));
         let factor = unary
             .clone()
-            .foldl_with(
-                one_of([Token::Star, Token::Slash]).then(unary).repeated(),
-                |lhs, (op, rhs), e| {
-                    let lhs = lhs.with_span(e.span());
-                    let rhs = rhs.with_span(e.span());
-                    Expr::logic(lhs, op, rhs)
-                },
-            )
+            .foldl_with(op.then(unary).repeated(), |lhs, (op, rhs), e| {
+                let lhs = lhs.with_span(e.span());
+                let rhs = rhs.with_span(e.span());
+                Expr::binary(lhs, op, rhs)
+            })
             .labelled("factor");
 
         let term = factor
