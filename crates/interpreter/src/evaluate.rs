@@ -49,9 +49,10 @@ impl Evaluate for GroupExpr {
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-unary-expressions
 impl Evaluate for UnaryExpr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
-        let value = self.right.evaluate()?;
+        let UnaryExpr { op: _, right } = self;
+        let value = right.inner.evaluate()?;
         match self.op {
-            UnaryOp::Minus => match value {
+            UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
                 _ => Err(RuntimeError::type_mismatch("number", &value)),
             },

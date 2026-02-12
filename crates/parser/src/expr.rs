@@ -47,7 +47,7 @@ impl std::fmt::Display for Expr {
 }
 
 impl Expr {
-    pub fn unary(token: Token, rhs: Expr) -> Self {
+    pub fn unary(token: Token, rhs: Spanned<Expr>) -> Self {
         let op = UnaryOp::cast(token).expect("Failed to cast token");
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
