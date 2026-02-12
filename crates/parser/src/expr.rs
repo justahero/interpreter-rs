@@ -52,11 +52,11 @@ impl Expr {
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
 
-    pub fn binary(lhs: Expr, op: BinaryOp, rhs: Expr) -> Self {
+    pub fn binary(lhs: Spanned<Expr>, op: BinaryOp, rhs: Spanned<Expr>) -> Self {
         Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
     }
 
-    pub fn logic(lhs: Expr, token: Token, rhs: Expr) -> Self {
+    pub fn logic(lhs: Spanned<Expr>, token: Token, rhs: Spanned<Expr>) -> Self {
         let op = BinaryOp::cast(token).expect("Failed to cast token");
         Self::binary(lhs, op, rhs)
     }

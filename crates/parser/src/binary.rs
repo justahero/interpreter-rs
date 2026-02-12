@@ -3,7 +3,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, GroupExpr, unary::unary_expr};
+use crate::{Expr, unary::unary_expr};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum BinaryOp {
@@ -64,40 +64,56 @@ where
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .spanned()
-            .map(|expr| Expr::Group(Box::new(GroupExpr::new(expr))));
+            .map(Expr::group);
 
         let unary = parenthesized.or(unary_expr());
 
         let factor = unary
             .clone()
-            .foldl(
+            .foldl_with(
                 one_of([Token::Star, Token::Slash]).then(unary).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
+                |lhs, (op, rhs), e| {
+                    let lhs = lhs.with_span(e.span());
+                    let rhs = rhs.with_span(e.span());
+                    Expr::logic(lhs, op, rhs)
+                },
             )
             .labelled("factor");
 
         let term = factor
             .clone()
-            .foldl(
+            .foldl_with(
                 one_of([Token::Plus, Token::Minus]).then(factor).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
+                |lhs, (op, rhs), e| {
+                    let lhs = lhs.with_span(e.span());
+                    let rhs = rhs.with_span(e.span());
+                    Expr::logic(lhs, op, rhs)
+                },
             )
             .labelled("term");
 
         let euqality = term
             .clone()
-            .foldl(
+            .foldl_with(
                 any().filter(Token::is_equality).then(term).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
+                |lhs, (op, rhs), e| {
+                    let lhs = lhs.with_span(e.span());
+                    let rhs = rhs.with_span(e.span());
+                    Expr::logic(lhs, op, rhs)
+                },
             )
             .labelled("equality");
 
         // handle comparison operators
         euqality
             .clone()
-            .foldl(
+            .foldl_with(
                 any().filter(Token::is_comparison).then(euqality).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
+                |lhs, (op, rhs), e| {
+                    let lhs = lhs.with_span(e.span());
+                    let rhs = rhs.with_span(e.span());
+                    Expr::logic(lhs, op, rhs)
+                },
             )
             .labelled("comparison")
     })
@@ -105,20 +121,20 @@ where
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct BinaryExpr {
-    pub left: Expr,
+    pub left: Spanned<Expr>,
     pub op: BinaryOp,
-    pub right: Expr,
+    pub right: Spanned<Expr>,
 }
 
 impl BinaryExpr {
-    pub fn new(left: Expr, op: BinaryOp, right: Expr) -> Self {
+    pub fn new(left: Spanned<Expr>, op: BinaryOp, right: Spanned<Expr>) -> Self {
         Self { left, op, right }
     }
 }
 
 impl std::fmt::Display for BinaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "({} {} {})", self.left, self.op, self.right)
+        write!(f, "({} {} {})", self.left.inner, self.op, self.right.inner)
     }
 }
 

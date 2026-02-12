@@ -66,8 +66,8 @@ impl Evaluate for UnaryExpr {
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
-        let lhs = self.left.evaluate()?;
-        let rhs = self.right.evaluate()?;
+        let lhs = self.left.inner.evaluate()?;
+        let rhs = self.right.inner.evaluate()?;
 
         let value = match (self.op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
