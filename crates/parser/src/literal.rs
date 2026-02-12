@@ -81,6 +81,7 @@ where
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+            .spanned()
             .map(Expr::group);
         parenthesized.or(literal())
     })

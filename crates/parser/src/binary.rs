@@ -3,7 +3,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, unary::unary_expr};
+use crate::{Expr, GroupExpr, unary::unary_expr};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum BinaryOp {
@@ -63,7 +63,8 @@ where
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .map(Expr::group);
+            .spanned()
+            .map(|expr| Expr::Group(Box::new(GroupExpr::new(expr))));
 
         let unary = parenthesized.or(unary_expr());
 

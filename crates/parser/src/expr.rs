@@ -1,3 +1,4 @@
+use chumsky::span::Spanned;
 use ci_scanner::Token;
 
 use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
@@ -68,7 +69,7 @@ impl Expr {
         Self::Variable(Variable::Ident(ident))
     }
 
-    pub fn group(expr: Expr) -> Self {
+    pub fn group(expr: Spanned<Expr>) -> Self {
         Self::Group(Box::new(GroupExpr::new(expr)))
     }
 

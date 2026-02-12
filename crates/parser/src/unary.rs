@@ -59,6 +59,7 @@ where
             let parenthesized = p
                 .clone()
                 .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+                .spanned()
                 .map(Expr::group)
                 .labelled("Parentheses");
 
@@ -88,6 +89,7 @@ where
             let parenthesized = p
                 .clone()
                 .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+                .spanned()
                 .map(Expr::group)
                 .labelled("Parentheses");
 

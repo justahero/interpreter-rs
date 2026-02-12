@@ -39,7 +39,8 @@ impl Evaluate for Expr {
 /// Evaluates a group expression, an expression surrounded by parentheses.
 impl Evaluate for GroupExpr {
     fn evaluate(self) -> Result<Value, RuntimeError> {
-        self.expr.evaluate()
+        let GroupExpr { expr } = self;
+        expr.inner.evaluate()
     }
 }
 
