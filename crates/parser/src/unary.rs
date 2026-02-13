@@ -122,13 +122,12 @@ where
 
 #[cfg(test)]
 mod tests {
-    use chumsky::{Parser, error::Rich};
-    use ci_scanner::Token;
+    use chumsky::Parser;
 
-    use crate::{Expr, tests::scan_tokens, unary::unary_expr};
+    use crate::{ExprResult, tests::scan_tokens, unary::unary_expr};
 
     /// Helper function to parse unary expression.
-    fn parse_unary(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+    fn parse_unary(input: &str) -> ExprResult<'_> {
         unary_expr().parse(scan_tokens(input)).into_result()
     }
 

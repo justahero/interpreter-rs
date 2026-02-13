@@ -88,22 +88,21 @@ where
 
 #[cfg(test)]
 mod tests {
-    use chumsky::{Parser, error::Rich};
-    use ci_scanner::Token;
+    use chumsky::Parser;
 
     use crate::{
-        Expr, Literal,
+        Expr, ExprResult, Literal,
         literal::{literal, primary},
         tests::scan_tokens,
     };
 
     /// Test helper to parser primary expressions.
-    fn parse_primary(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+    fn parse_primary(input: &str) -> ExprResult<'_> {
         primary().parse(scan_tokens(input)).into_result()
     }
 
     /// Test helper to parser literal from input.
-    fn parse_literal(input: &str) -> Result<Expr, Vec<Rich<'_, Token>>> {
+    fn parse_literal(input: &str) -> ExprResult<'_> {
         literal().parse(scan_tokens(input)).into_result()
     }
 
