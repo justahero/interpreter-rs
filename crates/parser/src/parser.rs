@@ -11,7 +11,7 @@ use crate::{
 
 /// Implements the parser combinator.
 pub fn expr_parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -48,7 +48,7 @@ impl<'a> LoxParser<'a> {
     }
 
     /// Parses an expression from tokens
-    pub fn parse(self) -> Result<Expr, Vec<ParserError>> {
+    pub fn parse(self) -> Result<Spanned<Expr>, Vec<ParserError>> {
         expr_parser()
             .parse(self.scanner.scan_tokens())
             .into_result()

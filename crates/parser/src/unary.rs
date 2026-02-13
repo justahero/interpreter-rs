@@ -1,4 +1,9 @@
-use chumsky::{error::Rich, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    error::Rich,
+    input::ValueInput,
+    prelude::*,
+    span::{SimpleSpan, SpanWrap},
+};
 use ci_scanner::Token;
 
 use crate::{Expr, Literal};
@@ -9,14 +14,14 @@ pub enum UnaryOp {
     /// Flips the boolean value, e.g. `!foo`
     Bang,
     /// Negates the expression, e.g. `-bar`
-    Minus,
+    Negate,
 }
 
 impl UnaryOp {
     pub fn cast(token: Token) -> Option<Self> {
         match token {
             Token::Bang => Some(UnaryOp::Bang),
-            Token::Minus => Some(UnaryOp::Minus),
+            Token::Minus => Some(UnaryOp::Negate),
             _ => None,
         }
     }
@@ -26,7 +31,7 @@ impl std::fmt::Display for UnaryOp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             UnaryOp::Bang => write!(f, "!"),
-            UnaryOp::Minus => write!(f, "-"),
+            UnaryOp::Negate => write!(f, "-"),
         }
     }
 }
@@ -34,23 +39,23 @@ impl std::fmt::Display for UnaryOp {
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnaryExpr {
     pub op: UnaryOp,
-    pub right: Expr,
+    pub right: Spanned<Expr>,
 }
 
 impl UnaryExpr {
-    pub fn new(op: UnaryOp, right: Expr) -> Self {
+    pub fn new(op: UnaryOp, right: Spanned<Expr>) -> Self {
         Self { op, right }
     }
 }
 
 impl std::fmt::Display for UnaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}{}", self.op, self.right)
+        write!(f, "{}{}", self.op, self.right.inner)
     }
 }
 
 pub fn negate<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -73,13 +78,15 @@ where
 
         one_of(Token::Minus)
             .repeated()
-            .foldr(number, Expr::unary)
+            .foldr_with(number.spanned(), |token, expr, e| {
+                Expr::unary(token, expr).with_span(e.span())
+            })
             .labelled("-")
     })
 }
 
 pub fn bang<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -106,14 +113,16 @@ where
 
         one_of(Token::Bang)
             .repeated()
-            .foldr(primary, Expr::unary)
+            .foldr_with(primary.spanned(), |token, expr, e| {
+                Expr::unary(token, expr).with_span(e.span())
+            })
             .labelled("!")
     })
 }
 
 /// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)`
 pub fn unary_expr<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {

@@ -6,13 +6,13 @@ use crate::{Expr, parser::expr_parser};
 #[derive(Debug)]
 pub enum Statement {
     /// A print statement, e.g. `print "Hello";`
-    Print(Expr),
+    Print(Spanned<Expr>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(Expr),
 }
 
 impl Statement {
-    pub fn print(expr: Expr) -> Self {
+    pub fn print(expr: Spanned<Expr>) -> Self {
         Self::Print(expr)
     }
 }

@@ -1,10 +1,14 @@
+mod report;
+
 use std::io::Write;
 
-use ariadne::{Color, Label, Report, ReportKind, Source};
+use ariadne::Source;
 use ci_interpreter::Execute;
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
+
+use crate::report::Reporter;
 
 #[derive(Parser, Debug)]
 struct Cli {
@@ -64,24 +68,20 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
             for statement in statements {
                 match statement.execute() {
                     Ok(_) => (),
-                    Err(error) => eprintln!("Runtime error: {error}"),
+                    Err(error) => {
+                        error
+                            .report(filename)
+                            .eprint((filename.to_string(), Source::from(source)))
+                            .expect("Failed to report error :(");
+                    }
                 }
             }
         }
         Err(errors) => {
-            for err in errors {
-                let label = Label::new((filename, err.span()))
-                    .with_message(err.reason().to_string())
-                    .with_color(Color::Red);
-
-                Report::build(ReportKind::Error, (filename, err.span()))
-                    .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
-                    .with_code(3)
-                    .with_message(err.to_string())
-                    .with_label(label)
-                    .finish()
-                    .eprint((filename, Source::from(source)))
-                    .expect("Failed to report error :(")
+            for report in errors.iter().map(|error| error.report(filename)) {
+                report
+                    .eprint((filename.to_string(), Source::from(source)))
+                    .expect("Failed to report parser error :(");
             }
         }
     }

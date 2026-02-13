@@ -8,9 +8,10 @@ mod unary;
 
 use std::ops::Range;
 
-pub use binary::{BinaryExpr, BinaryOp};
-use chumsky::error::Rich;
+use chumsky::{error::Rich, span::Spanned};
 use ci_scanner::Token;
+
+pub use binary::{BinaryExpr, BinaryOp};
 pub use expr::Expr;
 pub use group::GroupExpr;
 pub use literal::Literal;
@@ -18,7 +19,9 @@ pub use parser::LoxParser;
 pub use statement::Statement;
 pub use unary::{UnaryExpr, UnaryOp};
 
-pub type ExprResult<'tokens> = Result<Expr, Vec<Rich<'tokens, Token>>>;
+pub type Span = chumsky::span::SimpleSpan;
+
+pub type ExprResult<'tokens> = Result<Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
 pub type StmtResult<'tokens> = Result<Statement, Vec<Rich<'tokens, Token>>>;
 
 /// Generic parser error built from underlying [`chumsky::error::Rich`] object.

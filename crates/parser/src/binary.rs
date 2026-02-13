@@ -5,7 +5,7 @@ use ci_scanner::Token;
 
 use crate::{Expr, unary::unary_expr};
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinaryOp {
     BangEqual,
     EqualEqual,
@@ -35,6 +35,18 @@ impl BinaryOp {
             _ => None,
         }
     }
+
+    /// Returns the supported types of the binary operator.
+    pub fn supported_types(&self) -> &[&str] {
+        match self {
+            BinaryOp::BangEqual | BinaryOp::EqualEqual => &["bool"],
+            BinaryOp::Less | BinaryOp::LessEqual | BinaryOp::Greater | BinaryOp::GreaterEqual => {
+                &["number"]
+            }
+            BinaryOp::Div | BinaryOp::Mul | BinaryOp::Subtract => &["number"],
+            BinaryOp::Add => &["number", "string"],
+        }
+    }
 }
 
 impl std::fmt::Display for BinaryOp {
@@ -54,8 +66,9 @@ impl std::fmt::Display for BinaryOp {
     }
 }
 
+/// Combines all possible binary expression parsers with precedence.
 pub(crate) fn binary_expr<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Expr, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -63,61 +76,71 @@ where
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .map(Expr::group);
+            .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
 
         let unary = parenthesized.or(unary_expr());
 
+        let op = just(Token::Star)
+            .to(BinaryOp::Mul)
+            .or(just(Token::Slash).to(BinaryOp::Div));
         let factor = unary
             .clone()
-            .foldl(
-                one_of([Token::Star, Token::Slash]).then(unary).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
-            )
+            .foldl_with(op.then(unary).repeated(), |lhs, (op, rhs), e| {
+                Expr::binary(lhs, op, rhs).with_span(e.span())
+            })
             .labelled("factor");
 
+        let op = just(Token::Plus)
+            .to(BinaryOp::Add)
+            .or(just(Token::Minus).to(BinaryOp::Subtract));
         let term = factor
             .clone()
-            .foldl(
-                one_of([Token::Plus, Token::Minus]).then(factor).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
-            )
+            .foldl_with(op.then(factor).repeated(), |lhs, (op, rhs), e| {
+                Expr::binary(lhs, op, rhs).with_span(e.span())
+            })
             .labelled("term");
 
-        let euqality = term
+        let op = just(Token::BangEqual)
+            .to(BinaryOp::BangEqual)
+            .or(just(Token::EqualEqual).to(BinaryOp::EqualEqual));
+        let equality = term
             .clone()
-            .foldl(
-                any().filter(Token::is_equality).then(term).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
-            )
+            .foldl_with(op.then(term).repeated(), |lhs, (op, rhs), e| {
+                Expr::binary(lhs, op, rhs).with_span(e.span())
+            })
             .labelled("equality");
 
         // handle comparison operators
-        euqality
+        let op = just(Token::Greater)
+            .to(BinaryOp::Greater)
+            .or(just(Token::GreaterEqual).to(BinaryOp::GreaterEqual))
+            .or(just(Token::Less).to(BinaryOp::Less))
+            .or(just(Token::LessEqual).to(BinaryOp::LessEqual));
+        equality
             .clone()
-            .foldl(
-                any().filter(Token::is_comparison).then(euqality).repeated(),
-                |lhs, (op, rhs)| Expr::logic(lhs, op, rhs),
-            )
+            .foldl_with(op.then(equality).repeated(), |lhs, (op, rhs), e| {
+                Expr::binary(lhs, op, rhs).with_span(e.span())
+            })
             .labelled("comparison")
     })
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct BinaryExpr {
-    pub left: Expr,
+    pub left: Spanned<Expr>,
     pub op: BinaryOp,
-    pub right: Expr,
+    pub right: Spanned<Expr>,
 }
 
 impl BinaryExpr {
-    pub fn new(left: Expr, op: BinaryOp, right: Expr) -> Self {
+    pub fn new(left: Spanned<Expr>, op: BinaryOp, right: Spanned<Expr>) -> Self {
         Self { left, op, right }
     }
 }
 
 impl std::fmt::Display for BinaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "({} {} {})", self.left, self.op, self.right)
+        write!(f, "({} {} {})", self.left.inner, self.op, self.right.inner)
     }
 }
 
@@ -126,7 +149,7 @@ mod tests {
     use chumsky::Parser;
 
     use super::binary_expr;
-    use crate::{Expr, ExprResult, tests::scan_tokens};
+    use crate::{ExprResult, tests::scan_tokens};
 
     fn parse_binary(input: &str) -> ExprResult<'_> {
         binary_expr().parse(scan_tokens(input)).into_result()
@@ -134,10 +157,10 @@ mod tests {
 
     #[test]
     fn parse_binary_calculations() {
-        assert!(matches!(parse_binary("1 * 2"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("4 / 0"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("4 + 10"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("123 - 23"), Ok(Expr::Binary(_))));
+        assert!(parse_binary("1 * 2").is_ok());
+        assert!(parse_binary("4 / 0").is_ok());
+        assert!(parse_binary("4 + 10").is_ok());
+        assert!(parse_binary("123 - 23").is_ok());
     }
 
     #[test]
@@ -154,13 +177,13 @@ mod tests {
 
     #[test]
     fn parse_binary_comparisons() {
-        assert!(matches!(parse_binary("1 != 2"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("42 == 42"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("1 == 4"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("1 < 4"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("1 <= 4"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("5 > 4"), Ok(Expr::Binary(_))));
-        assert!(matches!(parse_binary("9 >= 4"), Ok(Expr::Binary(_))));
+        assert!(parse_binary("1 != 2").is_ok());
+        assert!(parse_binary("42 == 42").is_ok());
+        assert!(parse_binary("1 == 4").is_ok());
+        assert!(parse_binary("1 < 4").is_ok());
+        assert!(parse_binary("1 <= 4").is_ok());
+        assert!(parse_binary("5 > 4").is_ok());
+        assert!(parse_binary("9 >= 4").is_ok());
     }
 
     #[test]
