@@ -11,8 +11,12 @@ pub trait Execute {
 impl Execute for Statement {
     fn execute(self) -> Result<(), RuntimeError> {
         match self {
-            Statement::Print(expr) => println!("{}", expr.inner.evaluate()?),
-            _ => unimplemented!(),
+            Statement::Print(expr) => {
+                println!("{}", expr.inner.evaluate()?);
+            }
+            Statement::Expression(expr) => {
+                expr.inner.evaluate()?;
+            }
         }
         Ok(())
     }
