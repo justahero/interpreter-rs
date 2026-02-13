@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, parser::expr_parser};
+use crate::{Expr, Variable, parser::expr_parser};
 
 #[derive(Debug)]
 pub enum Statement {
@@ -9,6 +9,8 @@ pub enum Statement {
     Print(Spanned<Expr>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(Spanned<Expr>),
+    /// A variable declaration.
+    VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
 }
 
 impl Statement {
@@ -19,32 +21,32 @@ impl Statement {
 
 /// Parses an expression statement, e.g. `1 + 2;`
 pub fn expr_statement_parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Statement, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     expr_parser()
         .then(just(Token::Semicolon))
-        .map(|(expr, _semicolon)| Statement::Expression(expr))
+        .map_with(|(expr, _semicolon), e| Statement::Expression(expr).with_span(e.span()))
         .labelled("expression")
 }
 
 /// Parses statement, e.g. `print (1 * 2);`
 pub fn print_parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Statement, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     just(Token::PrintKw)
-        .then(expr_parser())
-        .then(just(Token::Semicolon))
-        .map(|((_print, expr), _semicolon)| Statement::print(expr))
+        .ignore_then(expr_parser())
+        .then_ignore(just(Token::Semicolon))
+        .map_with(|expr, e| Statement::print(expr).with_span(e.span()))
         .labelled("print")
 }
 
 /// Parses a statement.
 pub fn statement<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Statement, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {

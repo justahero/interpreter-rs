@@ -4,6 +4,7 @@ use ci_scanner::{Scanner, Token};
 use crate::{
     Expr, ParserError,
     binary::binary_expr,
+    declaration::declaration_parser,
     literal::primary,
     statement::{Statement, statement},
     unary::unary_expr,
@@ -20,11 +21,14 @@ where
 
 /// Implements the program parser, parses statements
 pub fn program_parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Vec<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Vec<Spanned<Statement>>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    statement().repeated().collect::<Vec<_>>()
+    declaration_parser()
+        .or(statement())
+        .repeated()
+        .collect::<Vec<_>>()
 }
 
 #[derive(Debug)]
@@ -56,7 +60,7 @@ impl<'a> LoxParser<'a> {
     }
 
     /// Parse a full program / statements.
-    pub fn parse_program(self) -> Result<Vec<Statement>, Vec<ParserError>> {
+    pub fn parse_program(self) -> Result<Vec<Spanned<Statement>>, Vec<ParserError>> {
         program_parser()
             .parse(self.scanner.scan_tokens())
             .into_result()
@@ -66,11 +70,19 @@ impl<'a> LoxParser<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::LoxParser;
+    use chumsky::span::Spanned;
+
+    use crate::{LoxParser, ParserError, Statement};
+
+    /// Helper function to parse source input.
+    ///
+    /// Statements need to end with semicolon.
+    fn parse(input: &str) -> Result<Vec<Spanned<Statement>>, Vec<ParserError>> {
+        LoxParser::scan(input).parse_program()
+    }
 
     #[test]
     fn test_parser() {
-        let _result = LoxParser::scan("var language = \"lox\"").parse();
-        // TODO: implement parser to support above lox source.
+        assert!(parse("var language = \"lox\";").is_ok())
     }
 }
