@@ -76,7 +76,8 @@ where
             parenthesized.or(number)
         };
 
-        one_of(Token::Minus)
+        just(Token::Minus)
+            .to(UnaryOp::Negate)
             .repeated()
             .foldr_with(number.spanned(), |token, expr, e| {
                 Expr::unary(token, expr).with_span(e.span())
@@ -111,7 +112,8 @@ where
             parenthesized.or(primary)
         };
 
-        one_of(Token::Bang)
+        just(Token::Bang)
+            .to(UnaryOp::Bang)
             .repeated()
             .foldr_with(primary.spanned(), |token, expr, e| {
                 Expr::unary(token, expr).with_span(e.span())
