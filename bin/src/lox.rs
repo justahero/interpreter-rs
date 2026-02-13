@@ -66,7 +66,7 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
     match parser.parse_program() {
         Ok(statements) => {
             for statement in statements {
-                match statement.execute() {
+                match statement.inner.execute() {
                     Ok(_) => (),
                     Err(error) => {
                         error

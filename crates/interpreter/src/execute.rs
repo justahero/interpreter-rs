@@ -17,6 +17,7 @@ impl Execute for Statement {
             Statement::Expression(expr) => {
                 expr.inner.evaluate()?;
             }
+            _ => unimplemented!(),
         }
         Ok(())
     }
