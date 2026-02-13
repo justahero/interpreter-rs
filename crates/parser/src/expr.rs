@@ -1,5 +1,4 @@
 use chumsky::span::Spanned;
-use ci_scanner::Token;
 
 use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
 
@@ -47,8 +46,7 @@ impl std::fmt::Display for Expr {
 }
 
 impl Expr {
-    pub fn unary(token: Token, rhs: Spanned<Expr>) -> Self {
-        let op = UnaryOp::cast(token).expect("Failed to cast token");
+    pub fn unary(op: UnaryOp, rhs: Spanned<Expr>) -> Self {
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
 
@@ -66,9 +64,5 @@ impl Expr {
 
     pub fn group(expr: Spanned<Expr>) -> Self {
         Self::Group(Box::new(GroupExpr::new(expr)))
-    }
-
-    pub fn is_binary(&self) -> bool {
-        matches!(self, Self::Binary(_))
     }
 }

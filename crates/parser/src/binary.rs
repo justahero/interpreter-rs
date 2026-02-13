@@ -20,22 +20,6 @@ pub enum BinaryOp {
 }
 
 impl BinaryOp {
-    pub fn cast(token: Token) -> Option<Self> {
-        match token {
-            Token::BangEqual => Some(BinaryOp::BangEqual),
-            Token::EqualEqual => Some(BinaryOp::EqualEqual),
-            Token::Less => Some(BinaryOp::Less),
-            Token::LessEqual => Some(BinaryOp::LessEqual),
-            Token::Greater => Some(BinaryOp::Greater),
-            Token::GreaterEqual => Some(BinaryOp::GreaterEqual),
-            Token::Slash => Some(BinaryOp::Div),
-            Token::Star => Some(BinaryOp::Mul),
-            Token::Minus => Some(BinaryOp::Subtract),
-            Token::Plus => Some(BinaryOp::Add),
-            _ => None,
-        }
-    }
-
     /// Returns the supported types of the binary operator.
     pub fn supported_types(&self) -> &[&str] {
         match self {
