@@ -68,16 +68,14 @@ impl Evaluate for BinaryExpr {
         let rhs = self.right.evaluate()?;
 
         let value = match (self.op, &lhs, &rhs) {
-            (BinaryOp::Minus, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
-            (BinaryOp::Plus, Value::Number(l), Value::Number(r)) => Value::Number(l + r),
-            (BinaryOp::Plus, Value::String(l), Value::String(r)) => {
-                Value::String(format!("{l}{r}"))
-            }
-            (BinaryOp::Slash, Value::Number(_), Value::Number(0.0)) => {
+            (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
+            (BinaryOp::Add, Value::Number(l), Value::Number(r)) => Value::Number(l + r),
+            (BinaryOp::Add, Value::String(l), Value::String(r)) => Value::String(format!("{l}{r}")),
+            (BinaryOp::Div, Value::Number(_), Value::Number(0.0)) => {
                 return Err(RuntimeError::DividedByZero);
             }
-            (BinaryOp::Slash, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
-            (BinaryOp::Star, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
+            (BinaryOp::Div, Value::Number(l), Value::Number(r)) => Value::Number(l / r),
+            (BinaryOp::Mul, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
             (BinaryOp::Greater, Value::Number(l), Value::Number(r)) => Value::Bool(l > r),
             (BinaryOp::GreaterEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l >= r),
             (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),

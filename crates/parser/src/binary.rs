@@ -13,10 +13,10 @@ pub enum BinaryOp {
     LessEqual,
     Greater,
     GreaterEqual,
-    Slash,
-    Star,
-    Minus,
-    Plus,
+    Div,
+    Mul,
+    Subtract,
+    Add,
 }
 
 impl BinaryOp {
@@ -28,10 +28,10 @@ impl BinaryOp {
             Token::LessEqual => Some(BinaryOp::LessEqual),
             Token::Greater => Some(BinaryOp::Greater),
             Token::GreaterEqual => Some(BinaryOp::GreaterEqual),
-            Token::Slash => Some(BinaryOp::Slash),
-            Token::Star => Some(BinaryOp::Star),
-            Token::Minus => Some(BinaryOp::Minus),
-            Token::Plus => Some(BinaryOp::Plus),
+            Token::Slash => Some(BinaryOp::Div),
+            Token::Star => Some(BinaryOp::Mul),
+            Token::Minus => Some(BinaryOp::Subtract),
+            Token::Plus => Some(BinaryOp::Add),
             _ => None,
         }
     }
@@ -46,10 +46,10 @@ impl std::fmt::Display for BinaryOp {
             BinaryOp::LessEqual => write!(f, "<="),
             BinaryOp::Greater => write!(f, ">"),
             BinaryOp::GreaterEqual => write!(f, ">="),
-            BinaryOp::Slash => write!(f, "/"),
-            BinaryOp::Star => write!(f, "*"),
-            BinaryOp::Minus => write!(f, "-"),
-            BinaryOp::Plus => write!(f, "+"),
+            BinaryOp::Div => write!(f, "/"),
+            BinaryOp::Mul => write!(f, "*"),
+            BinaryOp::Subtract => write!(f, "-"),
+            BinaryOp::Add => write!(f, "+"),
         }
     }
 }
