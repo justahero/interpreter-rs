@@ -20,9 +20,14 @@ impl Interpreter {
 
     /// Main entry point to start evaluation.
     pub fn interpret(self) -> Result<(), Vec<RuntimeError>> {
+        let Self {
+            mut environment,
+            statements,
+        } = self;
+
         let mut errors = Vec::new();
-        for statement in self.statements {
-            match statement.value.execute() {
+        for statement in statements {
+            match statement.value.execute(&mut environment) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }

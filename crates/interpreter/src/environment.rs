@@ -31,12 +31,12 @@ impl Environment {
     /// Assign a value to variable by name.
     pub fn assign<T: ToString>(&mut self, name: T, value: Value) -> Result<(), RuntimeError> {
         let key = name.to_string();
-        if self.variables.contains_key(&key) {
-            self.variables.insert(key, Some(value));
-            Ok(())
-        } else {
-            Err(RuntimeError::UndefinedVariable(key))
+        if !self.variables.contains_key(&key) {
+            return Err(RuntimeError::UndefinedVariable(key));
         }
+
+        self.variables.entry(key).and_modify(|e| *e = Some(value));
+        Ok(())
     }
 
     /// Returns the variable value by name.
