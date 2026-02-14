@@ -6,7 +6,7 @@ use crate::{RuntimeError, Value};
 #[derive(Debug)]
 pub struct Environment {
     /// Holds all variable bindings.
-    pub variables: HashMap<String, Value>,
+    pub variables: HashMap<String, Option<Value>>,
 }
 
 impl Default for Environment {
@@ -23,30 +23,46 @@ impl Environment {
     }
 
     /// Defines a new or overwrites an existing variable.
-    pub fn define<T: ToString>(&mut self, name: T, value: Value) -> Option<Value> {
+    pub fn define<T: ToString>(&mut self, name: T, value: Option<Value>) {
         let key = name.to_string();
-        self.variables.insert(key, value)
+        self.variables.insert(key, value);
     }
 
-    /// Returns the variable value by name, otherwise returns an runtime error.
-    pub fn get(&self, name: &str) -> Result<&Value, RuntimeError> {
-        self.variables
+    /// Returns the variable value by name.
+    ///
+    /// If a variable is uninitialized return `nil`.
+    pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
+        let variable = self
+            .variables
             .get(name)
-            .ok_or_else(|| RuntimeError::UndefinedVariable(name.to_string()))
+            .ok_or_else(|| RuntimeError::UndefinedVariable(name.to_string()))?;
+
+        Ok(variable.clone().unwrap_or(Value::Nil))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{Environment, Value};
+    use crate::{Environment, RuntimeError, Value};
 
     #[test]
-    fn get_variable() {
+    fn define_and_get_variables() {
         let mut environment = Environment::new();
-        environment.define("hello", Value::Bool(true));
-        environment.define("world", Value::Number(1.0));
+        environment.define("hello", Some(Value::Bool(true)));
+        environment.define("world", Some(Value::Number(1.0)));
 
         assert!(environment.get("hello").is_ok());
-        assert!(environment.get("unknown").is_err());
+        assert!(matches!(
+            environment.get("unknown"),
+            Err(RuntimeError::UndefinedVariable(_))
+        ));
+    }
+
+    #[test]
+    fn get_uninitialized_variable() {
+        let mut environment = Environment::new();
+        environment.define("hello", None);
+
+        assert!(matches!(environment.get("hello"), Ok(Value::Nil)));
     }
 }
