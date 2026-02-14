@@ -3,7 +3,7 @@ use chumsky::{
     error::Rich,
     extra,
     input::ValueInput,
-    prelude::{just, recursive},
+    prelude::*,
     select,
     span::{SimpleSpan, SpanWrap, Spanned},
 };
@@ -72,18 +72,23 @@ where
 
 /// Parses primary expression following this rule:
 ///
-/// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
+/// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" | IDENTIFIER;
 pub fn primary<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
+    let ident = any()
+        .filter(Token::is_ident)
+        .map_with(|t, e| Expr::variable(t.to_string()).with_span(e.span()));
+
+    let primary = literal().or(ident);
     recursive(|p| {
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
-        parenthesized.or(literal())
+        parenthesized.or(primary)
     })
 }
 
@@ -127,5 +132,6 @@ mod tests {
     #[test]
     fn parses_primary_expressions() {
         assert!(parse_primary("(12)").is_ok());
+        assert!(parse_primary("variable").is_ok());
     }
 }
