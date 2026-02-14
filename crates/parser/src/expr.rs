@@ -46,6 +46,10 @@ impl std::fmt::Display for Expr {
 }
 
 impl Expr {
+    pub fn variable(ident: String) -> Self {
+        Self::Variable(Variable::Ident(ident.to_string()))
+    }
+
     pub fn unary(op: UnaryOp, rhs: Spanned<Expr>) -> Self {
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
