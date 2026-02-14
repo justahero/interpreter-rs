@@ -2,7 +2,7 @@ use chumsky::span::Spanned;
 
 use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Variable {
     Ident(String),
 }

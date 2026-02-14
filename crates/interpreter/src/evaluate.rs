@@ -1,7 +1,7 @@
-use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, UnaryExpr, UnaryOp};
+use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp};
 
 use crate::{
-    Spanned, Value,
+    Value,
     error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError},
 };
 
@@ -102,14 +102,14 @@ impl Evaluate for BinaryExpr {
 mod tests {
     use ci_parser::LoxParser;
 
-    use crate::{Interpreter, Value, error::RuntimeError};
+    use crate::{Value, error::RuntimeError, evaluate::Evaluate};
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        Interpreter::new(expr.inner).evaluate()
+        expr.value.evaluate()
     }
 
     #[test]

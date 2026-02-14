@@ -1,34 +1,13 @@
+mod environment;
 mod error;
 mod evaluate;
 mod execute;
 mod interpreter;
 
-use std::ops::Deref;
-
+pub use environment::Environment;
 pub use error::{BinaryOpMismatchError, RuntimeError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
-
-/// Type alias to group type with span.
-#[derive(Debug)]
-pub struct Spanned<T: ToString> {
-    pub value: T,
-    pub span: std::ops::Range<usize>,
-}
-
-impl<T: ToString> Spanned<T> {
-    pub fn new(value: T, span: std::ops::Range<usize>) -> Self {
-        Self { value, span }
-    }
-}
-
-impl<T: ToString> Deref for Spanned<T> {
-    type Target = T;
-
-    fn deref(&self) -> &Self::Target {
-        &self.value
-    }
-}
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
 ///

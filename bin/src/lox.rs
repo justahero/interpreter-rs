@@ -3,7 +3,7 @@ mod report;
 use std::io::Write;
 
 use ariadne::Source;
-use ci_interpreter::Execute;
+use ci_interpreter::Interpreter;
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
@@ -65,10 +65,11 @@ fn run(source: &str, filename: &str) -> anyhow::Result<()> {
     let parser = LoxParser::new(Scanner::new(source));
     match parser.parse_program() {
         Ok(statements) => {
-            for statement in statements {
-                match statement.inner.execute() {
-                    Ok(_) => (),
-                    Err(error) => {
+            let interpreter = Interpreter::new(statements);
+            match interpreter.interpret() {
+                Ok(()) => (),
+                Err(errors) => {
+                    for error in errors {
                         error
                             .report(filename)
                             .eprint((filename.to_string(), Source::from(source)))

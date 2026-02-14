@@ -1,6 +1,6 @@
-use ci_parser::{BinaryOp, Span};
+use ci_parser::{BinaryOp, Span, Spanned};
 
-use crate::{Spanned, Value};
+use crate::Value;
 
 #[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]
@@ -47,6 +47,10 @@ pub enum RuntimeError {
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
+    #[error("Undefined variable '{0}'.")]
+    UndefinedVariable(String),
+    #[error("Trying to uninitialized variable '{0}'")]
+    UninitializedVariable(String),
     #[error("Unknown error occurred")]
     Unknown,
 }
