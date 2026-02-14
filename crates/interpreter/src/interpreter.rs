@@ -42,4 +42,20 @@ impl Interpreter {
 }
 
 #[cfg(test)]
-mod tests {}
+mod tests {
+    use ci_parser::LoxParser;
+
+    use crate::{Interpreter, RuntimeError};
+
+    /// Helper function to parse source, then interpret it
+    fn interpret(source: &str) -> Result<(), Vec<RuntimeError>> {
+        let parser = LoxParser::scan(source);
+        let statements = parser.parse_program().expect("Failed to parse program");
+        Interpreter::new(statements).interpret()
+    }
+
+    #[test]
+    fn interpret_print_variable() {
+        assert!(interpret("var language = \"lox\"; print language;").is_ok());
+    }
+}
