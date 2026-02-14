@@ -1,3 +1,4 @@
+mod environment;
 mod error;
 mod evaluate;
 mod execute;
@@ -5,6 +6,7 @@ mod interpreter;
 
 use std::ops::Deref;
 
+pub use environment::Environment;
 pub use error::{BinaryOpMismatchError, RuntimeError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;

@@ -47,6 +47,8 @@ pub enum RuntimeError {
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
+    #[error("Undefined variable '{0}'.")]
+    UndefinedVariable(String),
     #[error("Unknown error occurred")]
     Unknown,
 }
