@@ -1,6 +1,6 @@
-use ci_parser::{BinaryOp, Span};
+use ci_parser::{BinaryOp, Span, Spanned};
 
-use crate::{Spanned, Value};
+use crate::Value;
 
 #[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]

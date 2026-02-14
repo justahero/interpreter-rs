@@ -9,7 +9,7 @@ mod unary;
 
 use std::ops::Range;
 
-use chumsky::{error::Rich, span::Spanned};
+use chumsky::error::Rich;
 use ci_scanner::Token;
 
 pub use binary::{BinaryExpr, BinaryOp};
@@ -22,8 +22,35 @@ pub use unary::{UnaryExpr, UnaryOp};
 
 pub type Span = chumsky::span::SimpleSpan;
 
-pub type ExprResult<'tokens> = Result<Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
-pub type StmtResult<'tokens> = Result<Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
+pub type ExprResult<'tokens> = Result<chumsky::span::Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
+pub type StmtResult<'tokens> = Result<chumsky::span::Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
+
+/// Type alias to group type with span.
+#[derive(Debug)]
+pub struct Spanned<T> {
+    pub value: T,
+    pub span: std::ops::Range<usize>,
+}
+
+impl<T> Spanned<T> {
+    pub fn new(value: T, span: std::ops::Range<usize>) -> Self {
+        Self { value, span }
+    }
+}
+
+impl<T> std::ops::Deref for Spanned<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        &self.value
+    }
+}
+
+impl<T> From<chumsky::span::Spanned<T>> for Spanned<T> {
+    fn from(spanned: chumsky::span::Spanned<T>) -> Self {
+        Self::new(spanned.inner, spanned.span.into_range())
+    }
+}
 
 /// Generic parser error built from underlying [`chumsky::error::Rich`] object.
 #[derive(Debug, Clone, PartialEq)]

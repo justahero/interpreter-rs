@@ -9,6 +9,12 @@ pub struct Environment {
     pub variables: HashMap<String, Value>,
 }
 
+impl Default for Environment {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Environment {
     pub fn new() -> Self {
         Self {
@@ -22,9 +28,11 @@ impl Environment {
         self.variables.insert(key, value)
     }
 
-    /// Returns the variable value by name
-    pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
-        todo!("")
+    /// Returns the variable value by name, otherwise returns an runtime error.
+    pub fn get(&self, name: &str) -> Result<&Value, RuntimeError> {
+        self.variables
+            .get(name)
+            .ok_or_else(|| RuntimeError::UndefinedVariable(name.to_string()))
     }
 }
 

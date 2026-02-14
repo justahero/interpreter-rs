@@ -1,21 +1,38 @@
-use ci_parser::Expr;
+use ci_parser::{Spanned, Statement};
 
-use crate::{RuntimeError, Value, evaluate::Evaluate};
+use crate::{Environment, Execute, RuntimeError};
 
-/// TODO: remove this type
-#[derive(Debug)]
+#[allow(dead_code)]
 pub struct Interpreter {
-    pub expr: Expr,
+    /// Global variables environment
+    environment: Environment,
+    /// All statements to interpret.
+    statements: Vec<Spanned<Statement>>,
 }
 
 impl Interpreter {
-    pub fn new(expr: Expr) -> Self {
-        Self { expr }
+    pub fn new(statements: Vec<Spanned<Statement>>) -> Self {
+        Self {
+            environment: Environment::new(),
+            statements,
+        }
     }
 
     /// Main entry point to start evaluation.
-    pub fn evaluate(self) -> Result<Value, RuntimeError> {
-        self.expr.evaluate()
+    pub fn interpret(self) -> Result<(), Vec<RuntimeError>> {
+        let mut errors = Vec::new();
+        for statement in self.statements {
+            match statement.value.execute() {
+                Ok(_) => (),
+                Err(error) => errors.push(error),
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
     }
 }
 

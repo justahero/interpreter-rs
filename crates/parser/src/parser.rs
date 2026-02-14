@@ -52,27 +52,27 @@ impl<'a> LoxParser<'a> {
     }
 
     /// Parses an expression from tokens
-    pub fn parse(self) -> Result<Spanned<Expr>, Vec<ParserError>> {
+    pub fn parse(self) -> Result<crate::Spanned<Expr>, Vec<ParserError>> {
         expr_parser()
             .parse(self.scanner.scan_tokens())
             .into_result()
+            .map(|expression| expression.into())
             .map_err(|errors| errors.iter().map(|error| error.into()).collect::<Vec<_>>())
     }
 
     /// Parse a full program / statements.
-    pub fn parse_program(self) -> Result<Vec<Spanned<Statement>>, Vec<ParserError>> {
+    pub fn parse_program(self) -> Result<Vec<crate::Spanned<Statement>>, Vec<ParserError>> {
         program_parser()
             .parse(self.scanner.scan_tokens())
             .into_result()
+            .map(|statements| statements.into_iter().map(Into::into).collect::<Vec<_>>())
             .map_err(|errors| errors.iter().map(|error| error.into()).collect::<Vec<_>>())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use chumsky::span::Spanned;
-
-    use crate::{LoxParser, ParserError, Statement};
+    use crate::{LoxParser, ParserError, Spanned, Statement};
 
     /// Helper function to parse source input.
     ///
