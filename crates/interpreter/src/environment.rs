@@ -28,6 +28,17 @@ impl Environment {
         self.variables.insert(key, value);
     }
 
+    /// Assign a value to variable by name.
+    pub fn assign<T: ToString>(&mut self, name: T, value: Value) -> Result<(), RuntimeError> {
+        let key = name.to_string();
+        if self.variables.contains_key(&key) {
+            self.variables.insert(key, Some(value));
+            Ok(())
+        } else {
+            Err(RuntimeError::UndefinedVariable(key))
+        }
+    }
+
     /// Returns the variable value by name.
     ///
     /// If a variable is uninitialized return `nil`.
