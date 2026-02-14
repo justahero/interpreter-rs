@@ -3,20 +3,27 @@ use ci_scanner::{Scanner, Token};
 
 use crate::{
     Expr, ParserError,
+    assignment::assignment_expr,
     binary::binary_expr,
     declaration::declaration_parser,
     literal::primary,
     statement::{Statement, statement},
-    unary::unary_expr,
 };
 
-/// Implements the parser combinator.
+/// Implements the top level expression parser.
+///
+/// Top level Lox grammar rule:
+/// assignment → IDENTIFIER "=" assignment
+///            | equality ;
+///
+/// TODO: should this be recursive?
 pub fn expr_parser<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    binary_expr().or(unary_expr()).or(primary())
+    let equality = binary_expr().or(primary());
+    assignment_expr().or(equality)
 }
 
 /// Implements the program parser, parses statements

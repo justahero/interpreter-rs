@@ -1,6 +1,9 @@
 use chumsky::span::Spanned;
 
-use crate::{BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, group::GroupExpr};
+use crate::{
+    BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, assignment::AssignmentExpr,
+    group::GroupExpr,
+};
 
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Variable {
@@ -30,6 +33,8 @@ pub enum Expr {
     Variable(Variable),
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
+    /// An assignment expression
+    Assignment(Box<AssignmentExpr>),
 }
 
 impl std::fmt::Display for Expr {
@@ -41,6 +46,7 @@ impl std::fmt::Display for Expr {
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Variable(variable) => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
+            Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
         }
     }
 }
@@ -68,5 +74,9 @@ impl Expr {
 
     pub fn group(expr: Spanned<Expr>) -> Self {
         Self::Group(Box::new(GroupExpr::new(expr)))
+    }
+
+    pub fn assignment(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
+        Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
     }
 }

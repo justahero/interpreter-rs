@@ -1,4 +1,6 @@
-use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp};
+use ci_parser::{
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp,
+};
 
 use crate::{
     Value,
@@ -34,6 +36,7 @@ impl Evaluate for Expr {
             Expr::Unary(expr) => expr.evaluate(),
             Expr::Variable(_variable) => todo!(),
             Expr::Group(group) => group.evaluate(),
+            Expr::Assignment(assignment) => assignment.evaluate(),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -95,6 +98,12 @@ impl Evaluate for BinaryExpr {
         };
 
         Ok(value)
+    }
+}
+
+impl Evaluate for AssignmentExpr {
+    fn evaluate(self) -> Result<Value, RuntimeError> {
+        unimplemented!()
     }
 }
 
