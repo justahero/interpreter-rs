@@ -126,7 +126,7 @@ mod tests {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        expr.value.evaluate(&mut crate::Environment::new())
+        expr.value.evaluate(&mut crate::Environment::global())
     }
 
     #[test]
