@@ -34,13 +34,15 @@ fn main() -> anyhow::Result<()> {
 
 fn run_file(filename: &str) -> anyhow::Result<()> {
     let content = std::fs::read_to_string(filename)?;
-    run(&content, filename)
+    run(&content, filename, &mut Interpreter::new())
 }
 
 fn run_prompt() -> anyhow::Result<()> {
     let stdin = std::io::stdin();
     let mut line = 1;
     println!("Welcome to Lox");
+
+    let mut interpreter = Interpreter::new();
 
     loop {
         print!("lox:{line:03}> ");
@@ -55,29 +57,29 @@ fn run_prompt() -> anyhow::Result<()> {
         }
 
         // ignore errors on a single line
-        if let Err(error) = run(&buffer, "prompt") {
+        if let Err(error) = run(&buffer, "prompt", &mut interpreter) {
             eprintln!("Error: {error}");
         }
     }
 }
 
-fn run(source: &str, filename: &str) -> anyhow::Result<()> {
+/// TODO: update code to support environment or interpreter over all calls or run
+///
+/// When running in prompt mode each source line is treated separately, a new parser and interpreter are used, therefore losing environment.
+fn run(source: &str, filename: &str, interpreter: &mut Interpreter) -> anyhow::Result<()> {
     let parser = LoxParser::new(Scanner::new(source));
     match parser.parse_program() {
-        Ok(statements) => {
-            let interpreter = Interpreter::new(statements);
-            match interpreter.interpret() {
-                Ok(()) => (),
-                Err(errors) => {
-                    for error in errors {
-                        error
-                            .report(filename)
-                            .eprint((filename.to_string(), Source::from(source)))
-                            .expect("Failed to report error :(");
-                    }
+        Ok(statements) => match interpreter.interpret(statements) {
+            Ok(()) => (),
+            Err(errors) => {
+                for error in errors {
+                    error
+                        .report(filename)
+                        .eprint((filename.to_string(), Source::from(source)))
+                        .expect("Failed to report error :(");
                 }
             }
-        }
+        },
         Err(errors) => {
             for report in errors.iter().map(|error| error.report(filename)) {
                 report

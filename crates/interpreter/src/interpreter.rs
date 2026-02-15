@@ -6,28 +6,29 @@ use crate::{Environment, Execute, RuntimeError};
 pub struct Interpreter {
     /// Global variables environment
     environment: Environment,
-    /// All statements to interpret.
-    statements: Vec<Spanned<Statement>>,
+}
+
+impl Default for Interpreter {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Interpreter {
-    pub fn new(statements: Vec<Spanned<Statement>>) -> Self {
+    pub fn new() -> Self {
         Self {
             environment: Environment::new(),
-            statements,
         }
     }
 
     /// Main entry point to start evaluation.
-    pub fn interpret(self) -> Result<(), Vec<RuntimeError>> {
-        let Self {
-            mut environment,
-            statements,
-        } = self;
-
+    pub fn interpret(
+        &mut self,
+        statements: Vec<Spanned<Statement>>,
+    ) -> Result<(), Vec<RuntimeError>> {
         let mut errors = Vec::new();
         for statement in statements {
-            match statement.value.execute(&mut environment) {
+            match statement.value.execute(&mut self.environment) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }
@@ -51,7 +52,7 @@ mod tests {
     fn interpret(source: &str) -> Result<(), Vec<RuntimeError>> {
         let parser = LoxParser::scan(source);
         let statements = parser.parse_program().expect("Failed to parse program");
-        Interpreter::new(statements).interpret()
+        Interpreter::new().interpret(statements)
     }
 
     #[test]
