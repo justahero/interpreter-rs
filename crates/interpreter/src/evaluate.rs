@@ -60,7 +60,11 @@ impl Evaluate for UnaryExpr {
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
-                _ => Err(TypeMismatchError::new(right.span, "Number", value).into()),
+                _ => Err(TypeMismatchError::new(
+                    "Number",
+                    Spanned::new(value, right.span.into_range()),
+                )
+                .into()),
             },
             UnaryOp::Bang => Ok(Value::Bool(!value.is_truthy())),
         }

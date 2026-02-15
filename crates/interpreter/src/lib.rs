@@ -5,7 +5,7 @@ mod execute;
 mod interpreter;
 
 pub use environment::Environment;
-pub use error::{BinaryOpMismatchError, RuntimeError};
+pub use error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
 

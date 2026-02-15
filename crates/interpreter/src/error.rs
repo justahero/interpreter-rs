@@ -1,22 +1,19 @@
-use ci_parser::{BinaryOp, Span, Spanned};
+use ci_parser::{BinaryOp, Spanned};
 
 use crate::Value;
 
 #[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]
 pub struct TypeMismatchError {
-    /// The error span.
-    pub span: Span,
     /// The expected type string,
     pub expected: String,
-    /// The found value.
-    pub value: Value,
+    /// The found value with span information.
+    pub value: Spanned<Value>,
 }
 
 impl TypeMismatchError {
-    pub fn new(span: Span, expected: &str, value: Value) -> Self {
+    pub fn new(expected: &str, value: Spanned<Value>) -> Self {
         Self {
-            span,
             expected: expected.to_string(),
             value,
         }
@@ -25,7 +22,7 @@ impl TypeMismatchError {
 
 /// TODO: check how to pass `Spanned<Value>` here.
 #[derive(Debug, thiserror::Error)]
-#[error("Binary operation '{}' between different types", op)]
+#[error("Binary operation '{}' with incompatible types", op)]
 pub struct BinaryOpMismatchError {
     /// The binary operator.
     pub op: BinaryOp,
@@ -49,8 +46,6 @@ pub enum RuntimeError {
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
     #[error("Undefined variable '{0}'.")]
     UndefinedVariable(String),
-    #[error("Trying to uninitialized variable '{0}'")]
-    UninitializedVariable(String),
     #[error("Unknown error occurred")]
     Unknown,
 }
