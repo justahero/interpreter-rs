@@ -5,7 +5,7 @@ use crate::{
     Expr, ParserError,
     assignment::assignment_expr,
     binary::binary_expr,
-    declaration::declaration_parser,
+    declaration::var_declaration,
     literal::primary,
     statement::{Statement, statement},
 };
@@ -16,7 +16,6 @@ use crate::{
 /// assignment → IDENTIFIER "=" assignment
 ///            | equality ;
 ///
-/// TODO: should this be recursive?
 pub fn expr_parser<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
@@ -26,16 +25,24 @@ where
     assignment_expr().or(equality)
 }
 
+/// Declaration grammar rule:
+///
+/// `declaration → varDecl | statement ;`
+pub fn declaration<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    var_declaration().or(statement())
+}
+
 /// Implements the program parser, parses statements
 pub fn program_parser<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Vec<Spanned<Statement>>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    declaration_parser()
-        .or(statement())
-        .repeated()
-        .collect::<Vec<_>>()
+    declaration().repeated().collect::<Vec<_>>()
 }
 
 #[derive(Debug)]

@@ -4,7 +4,9 @@ use ci_scanner::Token;
 use crate::{Statement, Variable, parser::expr_parser};
 
 /// Parses a variable declaration, e.g. `var name = "Lisa";`.
-pub fn declaration_parser<'tokens, I>()
+///
+/// Grammar rule: `varDecl → "var" IDENTIFIER ( "=" expression )? ";"`
+pub fn var_declaration<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
@@ -26,11 +28,11 @@ where
 mod tests {
     use chumsky::Parser;
 
-    use crate::{StmtResult, declaration::declaration_parser, tests::scan_tokens};
+    use crate::{StmtResult, declaration::var_declaration, tests::scan_tokens};
 
     /// Helper to parse a variable declaration from input.
     fn parse_decl(input: &str) -> StmtResult<'_> {
-        declaration_parser().parse(scan_tokens(input)).into_result()
+        var_declaration().parse(scan_tokens(input)).into_result()
     }
 
     #[test]

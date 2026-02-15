@@ -22,7 +22,9 @@ impl Statement {
 }
 
 /// Parses an expression statement, e.g. `1 + 2;`
-pub fn expr_statement_parser<'tokens, I>()
+///
+/// Grammar rule: `exprStmt → expression ";" ;`
+pub fn expr_statement<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
@@ -34,7 +36,9 @@ where
 }
 
 /// Parses statement, e.g. `print (1 * 2);`
-pub fn print_parser<'tokens, I>()
+///
+/// Grammar rule: `printStmt → "print" expression ";" ;`
+pub fn print_statement<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
@@ -47,12 +51,15 @@ where
 }
 
 /// Parses a statement.
+///
+/// Grammar rule:
+/// `statement → exprStmt | printStmt | block ;`
 pub fn statement<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    expr_statement_parser().or(print_parser().or(block_parser()))
+    expr_statement().or(print_statement().or(block_parser()))
 }
 
 #[cfg(test)]

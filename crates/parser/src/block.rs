@@ -1,25 +1,23 @@
 use chumsky::{input::ValueInput, prelude::*};
 use ci_scanner::Token;
 
-use crate::{Statement, declaration::declaration_parser};
+use crate::Statement;
 
 /// Parses a block statement, e.g. `{ ... }`
+///
+/// Grammar rule: `block → "{" declaration* "}" ;`
 pub fn block_parser<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    recursive(|p| {
-        // TODO: define block, add recovery strategy.
-        let block = p
-            .clone()
-            .delimited_by(just(Token::LeftBrace), just(Token::RightBrace));
-
-        block
+    recursive(|expr| {
+        expr.clone()
+            .repeated()
+            .collect()
+            .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
             .labelled("block")
-            .foldl_with(declaration_parser().repeated(), |a, _, e| {
-                Statement::Block(vec![a]).with_span(e.span())
-            })
+            .map_with(|statements, e| Statement::Block(statements).with_span(e.span()))
     })
 }
 
@@ -36,8 +34,8 @@ mod tests {
 
     #[test]
     fn parses_blocks() {
-        assert!(parse_block("{ print 1; }").is_ok());
         assert!(parse_block("{ {} }").is_ok());
         assert!(parse_block("{ var language = true; ").is_err());
+        assert!(parse_block("{ print 1; }").is_ok());
     }
 }
