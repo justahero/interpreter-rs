@@ -1,5 +1,5 @@
 use ariadne::{Color, Fmt, Label, Report, ReportKind};
-use ci_interpreter::{BinaryOpMismatchError, RuntimeError};
+use ci_interpreter::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
 use ci_parser::ParserError;
 
 pub type ErrorReport<'r> = ariadne::Report<'r, (String, std::ops::Range<usize>)>;
@@ -40,11 +40,31 @@ impl Reporter for BinaryOpMismatchError {
     }
 }
 
+impl Reporter for TypeMismatchError {
+    fn report(&self, filename: &str) -> ErrorReport<'_> {
+        let filename = filename.to_string();
+        let TypeMismatchError { value, expected } = self;
+        let span = value.span.clone();
+
+        let label = Label::new((filename.clone(), span))
+            .with_message(format!("Type does not evaluate to '{expected}'"))
+            .with_color(Color::Red);
+
+        Report::build(ReportKind::Error, (filename.clone(), value.span.clone()))
+            .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+            .with_code(3)
+            .with_message(self.to_string())
+            .with_label(label)
+            .finish()
+    }
+}
+
 impl Reporter for RuntimeError {
     fn report(&self, filename: &str) -> ErrorReport<'_> {
         // TODO: handle other errors
         match self {
             RuntimeError::BinaryOpMismatch(error) => error.report(filename),
+            RuntimeError::TypeMismatch(error) => error.report(filename),
             _ => unimplemented!(),
         }
     }
