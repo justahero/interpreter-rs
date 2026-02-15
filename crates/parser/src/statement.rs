@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, block::block_parser, parser::expr_parser};
+use crate::{Expr, Variable, parser::expr_parser};
 
 #[derive(Debug)]
 pub enum Statement {
@@ -59,7 +59,14 @@ pub fn statement<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    expr_statement().or(print_statement().or(block_parser()))
+    recursive(|p| {
+        let block = just(Token::LeftBrace)
+            .ignore_then(p.clone().repeated().collect())
+            .then_ignore(just(Token::RightBrace))
+            .map_with(|statements, e| Statement::Block(statements).with_span(e.span()));
+
+        expr_statement().or(print_statement().or(block))
+    })
 }
 
 #[cfg(test)]
@@ -86,5 +93,12 @@ mod tests {
     #[test]
     fn parse_expression_statement() {
         assert!(parse_stmt("(1 * 3 + (8 / 2) + 1);").is_ok());
+    }
+
+    #[test]
+    fn parses_blocks() {
+        assert!(parse_stmt("{ {} }").is_ok());
+        assert!(parse_stmt("{ var language = true; ").is_err());
+        assert!(parse_stmt("{ print 1; }").is_ok());
     }
 }

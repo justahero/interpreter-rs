@@ -1,6 +1,5 @@
 mod assignment;
 mod binary;
-mod block;
 mod declaration;
 mod expr;
 mod group;
