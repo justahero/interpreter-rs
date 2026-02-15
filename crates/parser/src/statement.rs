@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, parser::expr_parser};
+use crate::{Expr, Variable, block::block_parser, parser::expr_parser};
 
 #[derive(Debug)]
 pub enum Statement {
@@ -11,6 +11,8 @@ pub enum Statement {
     Expression(Spanned<Expr>),
     /// A variable declaration.
     VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
+    /// Block statement.
+    Block(Vec<Spanned<Statement>>),
 }
 
 impl Statement {
@@ -26,8 +28,8 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     expr_parser()
-        .then(just(Token::Semicolon))
-        .map_with(|(expr, _semicolon), e| Statement::Expression(expr).with_span(e.span()))
+        .then_ignore(just(Token::Semicolon))
+        .map_with(|expr, e| Statement::Expression(expr).with_span(e.span()))
         .labelled("expression")
 }
 
@@ -50,7 +52,7 @@ pub fn statement<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    print_parser().or(expr_statement_parser())
+    expr_statement_parser().or(print_parser().or(block_parser()))
 }
 
 #[cfg(test)]

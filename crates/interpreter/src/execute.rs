@@ -24,6 +24,9 @@ impl Execute for Statement {
                 };
                 environment.define(variable.inner, value);
             }
+            Statement::Block(_statements) => {
+                unimplemented!()
+            }
         }
         Ok(())
     }

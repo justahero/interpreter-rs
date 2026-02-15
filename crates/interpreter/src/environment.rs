@@ -86,7 +86,6 @@ mod tests {
     fn get_uninitialized_variable() {
         let mut environment = Environment::global();
         environment.define("hello", None);
-
         assert!(matches!(environment.get("hello"), Ok(Value::Nil)));
     }
 
