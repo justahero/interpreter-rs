@@ -1,21 +1,23 @@
-use ci_parser::{BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp};
+use ci_parser::{
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp,
+};
 
 use crate::{
-    Value,
+    Environment, Value,
     error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError},
 };
 
 /// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
     /// Evaluate an expression to a Value.
-    fn evaluate(self) -> Result<Value, RuntimeError>;
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError>;
 }
 
 /// Evaluates literal expressions into concrete values
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-literals
 impl Evaluate for Literal {
-    fn evaluate(self) -> Result<Value, RuntimeError> {
+    fn evaluate(self, _environment: &mut Environment) -> Result<Value, RuntimeError> {
         match self {
             Literal::Nil => Ok(Value::Nil),
             Literal::True => Ok(Value::Bool(true)),
@@ -27,13 +29,14 @@ impl Evaluate for Literal {
 }
 
 impl Evaluate for Expr {
-    fn evaluate(self) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         match self {
-            Expr::Literal(literal) => literal.evaluate(),
-            Expr::Binary(binary) => binary.evaluate(),
-            Expr::Unary(expr) => expr.evaluate(),
-            Expr::Variable(_variable) => todo!(),
-            Expr::Group(group) => group.evaluate(),
+            Expr::Literal(literal) => literal.evaluate(environment),
+            Expr::Binary(binary) => binary.evaluate(environment),
+            Expr::Unary(expr) => expr.evaluate(environment),
+            Expr::Variable(variable) => environment.get(&variable.to_string()),
+            Expr::Group(group) => group.evaluate(environment),
+            Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -41,9 +44,9 @@ impl Evaluate for Expr {
 
 /// Evaluates a group expression, an expression surrounded by parentheses.
 impl Evaluate for GroupExpr {
-    fn evaluate(self) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
-        expr.inner.evaluate()
+        expr.inner.evaluate(environment)
     }
 }
 
@@ -51,9 +54,9 @@ impl Evaluate for GroupExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-unary-expressions
 impl Evaluate for UnaryExpr {
-    fn evaluate(self) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
-        let value = right.inner.evaluate()?;
+        let value = right.inner.evaluate(environment)?;
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
@@ -68,11 +71,11 @@ impl Evaluate for UnaryExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
-    fn evaluate(self) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
-        let lhs = left.inner.evaluate()?;
-        let rhs = right.inner.evaluate()?;
+        let lhs = left.inner.evaluate(environment)?;
+        let rhs = right.inner.evaluate(environment)?;
 
         let value = match (op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
@@ -98,6 +101,16 @@ impl Evaluate for BinaryExpr {
     }
 }
 
+impl Evaluate for AssignmentExpr {
+    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+        let Self { variable, rhs } = self;
+
+        let value = rhs.inner.evaluate(environment)?;
+        environment.assign(variable.inner, value.clone())?;
+        Ok(value)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use ci_parser::LoxParser;
@@ -109,7 +122,7 @@ mod tests {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        expr.value.evaluate()
+        expr.value.evaluate(&mut crate::Environment::new())
     }
 
     #[test]

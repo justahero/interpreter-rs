@@ -1,0 +1,64 @@
+use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
+use ci_scanner::Token;
+
+use crate::{Expr, Variable, binary::binary_expr};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssignmentExpr {
+    /// The variable handle / identifier
+    pub variable: Spanned<Variable>,
+    /// The assignment expression.
+    pub rhs: Spanned<Expr>,
+}
+
+impl AssignmentExpr {
+    pub fn new(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
+        Self { variable, rhs }
+    }
+}
+
+impl std::fmt::Display for AssignmentExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} = {}", self.variable.inner, self.rhs.inner)
+    }
+}
+
+/// Assignment expression parser
+///
+/// Assignment: `foo = true;`
+pub fn assignment_expr<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    let ident = any()
+        .filter(Token::is_ident)
+        .map_with(|t, e| Variable::Ident(t.to_string()).with_span(e.span()));
+
+    ident
+        .then(just(Token::Equal).ignore_then(binary_expr()))
+        .then_ignore(just(Token::Semicolon))
+        .map_with(|_ident, e| Expr::number(1.0).with_span(e.span()))
+}
+
+#[cfg(test)]
+mod tests {
+    use chumsky::Parser;
+
+    use crate::{ExprResult, assignment::assignment_expr, tests::scan_tokens};
+
+    /// Helper function to run assignment parser
+    fn parse_assignment(input: &str) -> ExprResult<'_> {
+        assignment_expr().parse(scan_tokens(input)).into_result()
+    }
+
+    #[test]
+    fn assignments() {
+        assert!(parse_assignment("language = false;").is_ok());
+        assert!(parse_assignment("foo = 1 >= 2;").is_ok());
+        assert!(parse_assignment("foo = 3 * 4;").is_ok());
+        assert!(parse_assignment("foo = 8 - 4;").is_ok());
+        assert!(parse_assignment("foo = (8 + (1 * 3));").is_ok());
+        assert!(parse_assignment("foo = !1;").is_ok());
+    }
+}

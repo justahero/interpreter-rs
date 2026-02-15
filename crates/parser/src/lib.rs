@@ -1,3 +1,4 @@
+mod assignment;
 mod binary;
 mod declaration;
 mod expr;
@@ -12,6 +13,7 @@ use std::ops::Range;
 use chumsky::error::Rich;
 use ci_scanner::Token;
 
+pub use assignment::AssignmentExpr;
 pub use binary::{BinaryExpr, BinaryOp};
 pub use expr::{Expr, Variable};
 pub use group::GroupExpr;

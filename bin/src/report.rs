@@ -42,6 +42,7 @@ impl Reporter for BinaryOpMismatchError {
 
 impl Reporter for RuntimeError {
     fn report(&self, filename: &str) -> ErrorReport<'_> {
+        // TODO: handle other errors
         match self {
             RuntimeError::BinaryOpMismatch(error) => error.report(filename),
             _ => unimplemented!(),
