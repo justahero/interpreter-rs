@@ -3,14 +3,12 @@ use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::S
 use ci_scanner::Token;
 
 use crate::parser::program_parser;
-use crate::{
-    Expr, Variable,
-    declaration::var_declaration,
-    parser::{declaration, expr_parser},
-};
+use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 
 #[derive(Debug)]
 pub enum Statement {
+    /// Debug or Dummy statement
+    Dummy,
     /// A print statement, e.g. `print "Hello";`
     Print(Spanned<Expr>),
     /// An expression statement, e.g. `(1 * 2);`
@@ -19,6 +17,12 @@ pub enum Statement {
     VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
     /// Block statement.
     Block(Vec<Spanned<Statement>>),
+    /// If-Then-Else-block statement
+    If(
+        Spanned<Expr>,
+        Box<Spanned<Statement>>,
+        Option<Box<Spanned<Statement>>>,
+    ),
 }
 
 impl Statement {
@@ -30,12 +34,12 @@ impl Statement {
 /// Parses an expression statement, e.g. `1 + 2;`
 ///
 /// Grammar rule: `exprStmt → expression ";" ;`
-pub fn expr_statement<'tokens, I>()
+pub fn expression_stmt<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    expr_parser()
+    expression()
         .then_ignore(just(Token::Semicolon))
         .map_with(|expr, e| Statement::Expression(expr).with_span(e.span()))
         .labelled("expression")
@@ -44,13 +48,13 @@ where
 /// Parses statement, e.g. `print (1 * 2);`
 ///
 /// Grammar rule: `printStmt → "print" expression ";" ;`
-pub fn print_statement<'tokens, I>()
+pub fn print_stmt<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     just(Token::PrintKw)
-        .ignore_then(expr_parser())
+        .ignore_then(expression())
         .then_ignore(just(Token::Semicolon))
         .map_with(|expr, e| Statement::print(expr).with_span(e.span()))
         .labelled("print")
@@ -65,15 +69,46 @@ pub fn statement<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    recursive(|p| {
-        let block = p
-            .or(var_declaration())
-            .repeated()
-            .collect()
-            .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
-            .map_with(|statements, e| Statement::Block(statements).with_span(e.span()));
+    recursive(|expr| {
+        let mut stmt = Recursive::declare();
+        let mut if_ = Recursive::declare();
 
-        choice((expr_statement(), print_statement(), block))
+        // TODO: re-evaluate, the declarations and `statement` rule seem a little off, clean up.
+        stmt.define({
+            let block = expr
+                .clone()
+                .repeated()
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
+                .map_with(|statements, e| Statement::Block(statements).with_span(e.span()));
+
+            // statement rule
+            let statement = expression_stmt().or(if_.clone()).or(print_stmt()).or(block);
+
+            if_.define({
+                just(Token::IfKw)
+                    .ignore_then(
+                        expression()
+                            .clone()
+                            .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                    )
+                    .then(statement.clone())
+                    .then(
+                        just(Token::ElseKw)
+                            .ignore_then(statement.clone())
+                            .or_not()
+                            .map(|stmt| stmt.map(Box::new)),
+                    )
+                    .map_with(|((expr, then_stmt), else_stmt), e| {
+                        Statement::If(expr, Box::new(then_stmt), else_stmt).with_span(e.span())
+                    })
+            });
+
+            // declaration rule
+            var_declaration().or(statement)
+        });
+
+        stmt
     })
 }
 
@@ -108,5 +143,23 @@ mod tests {
         assert!(parse_stmt("{ {} }").is_ok());
         assert!(parse_stmt("{ var language = true; ").is_err());
         assert!(parse_stmt("{ print 1; }").is_ok());
+    }
+
+    #[test]
+    fn parses_if() {
+        let source = "if (1 == 2) print 42;";
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_if_else() {
+        let source = "if (1 == 2) { print 42; } else print 10;";
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_if_else_with_blocks() {
+        let source = "if (3 > 2) { print x; } else { print y; }";
+        assert!(parse_stmt(source).is_ok());
     }
 }

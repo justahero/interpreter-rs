@@ -59,7 +59,11 @@ mod tests {
 
     #[test]
     fn interpret_print_variable() {
-        assert!(interpret("var language = \"lox\"; print language;").is_ok());
+        let source = r#"
+            var language = "lox";
+            print language;
+        "#;
+        assert!(interpret(source).is_ok());
     }
 
     #[test]

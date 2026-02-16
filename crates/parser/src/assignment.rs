@@ -23,6 +23,17 @@ impl std::fmt::Display for AssignmentExpr {
     }
 }
 
+/// Parses an IDENTIFIER.
+pub fn ident<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Variable>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    any()
+        .filter(Token::is_ident)
+        .map_with(|t, e| Variable::Ident(t.to_string()).with_span(e.span()))
+}
+
 /// Assignment expression parser, e. g. `foo = true;`
 ///
 /// Grammar rule: `expression = assignment`
@@ -31,14 +42,10 @@ pub fn assignment_expr<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let ident = any()
-        .filter(Token::is_ident)
-        .map_with(|t, e| Variable::Ident(t.to_string()).with_span(e.span()));
-
-    ident
+    ident()
         .then(just(Token::Equal).ignore_then(binary_expr()))
         .then_ignore(just(Token::Semicolon))
-        .map_with(|_ident, e| Expr::number(1.0).with_span(e.span()))
+        .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()))
 }
 
 #[cfg(test)]

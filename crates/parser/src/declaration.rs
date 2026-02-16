@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
 use ci_scanner::Token;
 
-use crate::{Statement, Variable, parser::expr_parser};
+use crate::{Statement, assignment::ident, parser::expression};
 
 /// Parses a variable declaration, e.g. `var name = "Lisa";`.
 ///
@@ -11,13 +11,9 @@ pub fn var_declaration<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let ident = any()
-        .filter(Token::is_ident)
-        .map_with(|t, e| Variable::Ident(t.to_string()).with_span(e.span()));
-
     just(Token::VarKw)
-        .ignore_then(ident)
-        .then(just(Token::Equal).ignore_then(expr_parser()).or_not())
+        .ignore_then(ident().clone())
+        .then(just(Token::Equal).ignore_then(expression()).or_not())
         .then_ignore(just(Token::Semicolon))
         .map_with(|(variable, expr), e| {
             Statement::VarDeclaration(variable, expr).with_span(e.span())

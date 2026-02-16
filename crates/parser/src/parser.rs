@@ -5,7 +5,6 @@ use crate::{
     Expr, ParserError,
     assignment::assignment_expr,
     binary::binary_expr,
-    declaration::var_declaration,
     literal::primary,
     statement::{Statement, statement},
 };
@@ -16,7 +15,7 @@ use crate::{
 /// assignment → IDENTIFIER "=" assignment
 ///            | equality ;
 ///
-pub fn expr_parser<'tokens, I>()
+pub fn expression<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
@@ -25,24 +24,13 @@ where
     assignment_expr().or(equality)
 }
 
-/// Declaration grammar rule:
-///
-/// `declaration → varDecl | statement ;`
-pub fn declaration<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
-where
-    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
-{
-    var_declaration().or(statement())
-}
-
 /// Implements the program parser, parses statements
 pub fn program_parser<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Vec<Spanned<Statement>>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    declaration().repeated().collect::<Vec<_>>()
+    statement().repeated().collect::<Vec<_>>()
 }
 
 #[derive(Debug)]
@@ -67,7 +55,7 @@ impl<'a> LoxParser<'a> {
 
     /// Parses an expression from tokens
     pub fn parse(self) -> Result<crate::Spanned<Expr>, Vec<ParserError>> {
-        expr_parser()
+        expression()
             .parse(self.scanner.scan_tokens())
             .into_result()
             .map(|expression| expression.into())
@@ -96,7 +84,12 @@ mod tests {
     }
 
     #[test]
-    fn test_parser() {
+    fn parse_var_declaration() {
         assert!(parse("var language = \"lox\";").is_ok())
+    }
+
+    #[test]
+    fn parse_statement() {
+        assert!(parse("print true;").is_ok());
     }
 }
