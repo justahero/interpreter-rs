@@ -1,6 +1,14 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use crate::{RuntimeError, Value};
+use crate::Value;
+
+#[derive(Debug, thiserror::Error)]
+pub enum VariableError {
+    #[error("Undefined variable '{0}'.")]
+    UndefinedVariable(String),
+}
+
+type VariableResult<T> = Result<T, VariableError>;
 
 /// Data structure to hold variables.
 #[derive(Debug)]
@@ -8,14 +16,14 @@ pub struct Environment {
     /// The parent enclosing environment if set.
     pub enclosing: Option<Rc<RefCell<Environment>>>,
     /// Holds all variable bindings.
-    pub variables: HashMap<String, Option<Value>>,
+    pub variables: RefCell<HashMap<String, Option<Value>>>,
 }
 
 impl Environment {
     pub fn global() -> Self {
         Self {
             enclosing: None,
-            variables: HashMap::new(),
+            variables: RefCell::new(HashMap::new()),
         }
     }
 
@@ -23,42 +31,43 @@ impl Environment {
     pub fn local(enclosing: Rc<RefCell<Environment>>) -> Self {
         Self {
             enclosing: Some(enclosing),
-            variables: HashMap::new(),
+            variables: RefCell::new(HashMap::new()),
         }
     }
 
     /// Defines a new or overwrites an existing variable.
-    pub fn define<T: ToString>(&mut self, name: T, value: Option<Value>) {
+    pub fn define<T: ToString>(&self, name: T, value: Option<Value>) {
         let key = name.to_string();
-        self.variables.insert(key, value);
+        self.variables.borrow_mut().insert(key, value);
     }
 
     /// Assign a value to variable by name.
-    pub fn assign<T: ToString>(&mut self, name: T, value: Value) -> Result<(), RuntimeError> {
+    pub fn assign<T: ToString>(&self, name: T, value: Value) -> VariableResult<()> {
+        let mut variables = self.variables.borrow_mut();
         let key = name.to_string();
 
-        if self.variables.contains_key(&key) {
-            self.variables.entry(key).and_modify(|e| *e = Some(value));
+        if variables.contains_key(&key) {
+            variables.entry(key).and_modify(|e| *e = Some(value));
             return Ok(());
         }
 
         match self.enclosing.as_ref() {
             Some(enclosing) => return enclosing.borrow_mut().assign(name, value),
-            None => Err(RuntimeError::UndefinedVariable(key)),
+            None => Err(VariableError::UndefinedVariable(key)),
         }
     }
 
     /// Returns the variable value by name or checks the enclosing environment
     ///
     /// If a variable is uninitialized return `nil`.
-    pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
-        if let Some(variable) = self.variables.get(name) {
+    pub fn get(&self, name: &str) -> VariableResult<Value> {
+        if let Some(variable) = self.variables.borrow().get(name) {
             return Ok(variable.clone().unwrap_or(Value::Nil));
         }
 
         match &self.enclosing {
             Some(enclosing) => enclosing.borrow().get(name),
-            None => Err(RuntimeError::UndefinedVariable(name.to_string())),
+            None => Err(VariableError::UndefinedVariable(name.to_string())),
         }
     }
 }
@@ -67,41 +76,41 @@ impl Environment {
 mod tests {
     use std::{cell::RefCell, rc::Rc};
 
-    use crate::{Environment, RuntimeError, Value};
+    use crate::{Environment, Value, environment::VariableError};
 
     #[test]
     fn define_and_get_variables() {
-        let mut environment = Environment::global();
+        let environment = Environment::global();
         environment.define("hello", Some(Value::Bool(true)));
         environment.define("world", Some(Value::Number(1.0)));
 
         assert!(environment.get("hello").is_ok());
         assert!(matches!(
             environment.get("unknown"),
-            Err(RuntimeError::UndefinedVariable(_))
+            Err(VariableError::UndefinedVariable(_))
         ));
     }
 
     #[test]
     fn get_uninitialized_variable() {
-        let mut environment = Environment::global();
+        let environment = Environment::global();
         environment.define("hello", None);
         assert!(matches!(environment.get("hello"), Ok(Value::Nil)));
     }
 
     #[test]
     fn assign_variable_in_enclosing_environment() {
-        let mut globals = Environment::global();
+        let globals = Environment::global();
         globals.define("test", Some(Value::Nil));
-        let mut locals = Environment::local(Rc::new(RefCell::new(globals)));
+        let locals = Environment::local(Rc::new(RefCell::new(globals)));
         assert!(locals.assign("test", Value::Bool(false)).is_ok());
     }
 
     #[test]
     fn get_variable_from_enclosing_environment() {
-        let mut globals = Environment::global();
+        let globals = Environment::global();
         globals.define("test", Some(Value::Bool(true)));
-        let mut locals = Environment::local(Rc::new(RefCell::new(globals)));
+        let locals = Environment::local(Rc::new(RefCell::new(globals)));
         locals.define("hello", None);
         assert!(matches!(locals.get("test"), Ok(Value::Bool(true))));
     }

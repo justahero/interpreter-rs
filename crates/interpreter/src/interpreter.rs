@@ -1,3 +1,5 @@
+use std::{cell::RefCell, rc::Rc};
+
 use ci_parser::{Spanned, Statement};
 
 use crate::{Environment, Execute, RuntimeError};
@@ -5,7 +7,7 @@ use crate::{Environment, Execute, RuntimeError};
 #[allow(dead_code)]
 pub struct Interpreter {
     /// Global variables environment
-    environment: Environment,
+    environment: Rc<RefCell<Environment>>,
 }
 
 impl Default for Interpreter {
@@ -17,7 +19,7 @@ impl Default for Interpreter {
 impl Interpreter {
     pub fn new() -> Self {
         Self {
-            environment: Environment::global(),
+            environment: Rc::new(RefCell::new(Environment::global())),
         }
     }
 
@@ -28,7 +30,7 @@ impl Interpreter {
     ) -> Result<(), Vec<RuntimeError>> {
         let mut errors = Vec::new();
         for statement in statements {
-            match statement.value.execute(&mut self.environment) {
+            match statement.value.execute(self.environment.clone()) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }
@@ -58,5 +60,31 @@ mod tests {
     #[test]
     fn interpret_print_variable() {
         assert!(interpret("var language = \"lox\"; print language;").is_ok());
+    }
+
+    #[test]
+    fn interpret_nested_environments() {
+        let source = r#"
+            var a = "global a";
+            var b = "global b";
+            var c = "global c";
+            {
+                var a = "outer a";
+                var b = "outer b";
+                {
+                    var a = "inner a";
+                    print a;
+                    print b;
+                    print c;
+                }
+                print a;
+                print b;
+                print c;
+            }
+            print a;
+            print b;
+            print c;
+        "#;
+        assert!(interpret(source).is_ok());
     }
 }

@@ -1,6 +1,6 @@
 use ci_parser::{BinaryOp, Spanned};
 
-use crate::Value;
+use crate::{Value, environment::VariableError};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]
@@ -44,8 +44,8 @@ pub enum RuntimeError {
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
-    #[error("Undefined variable '{0}'.")]
-    UndefinedVariable(String),
+    #[error("Variable error: {0}.")]
+    VariableError(#[from] VariableError),
     #[error("Unknown error occurred")]
     Unknown,
 }

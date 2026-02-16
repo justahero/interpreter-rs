@@ -1,7 +1,13 @@
+#![allow(unused_imports)]
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, parser::expr_parser};
+use crate::parser::program_parser;
+use crate::{
+    Expr, Variable,
+    declaration::var_declaration,
+    parser::{declaration, expr_parser},
+};
 
 #[derive(Debug)]
 pub enum Statement {
@@ -60,12 +66,14 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     recursive(|p| {
-        let block = just(Token::LeftBrace)
-            .ignore_then(p.clone().repeated().collect())
-            .then_ignore(just(Token::RightBrace))
+        let block = p
+            .or(var_declaration())
+            .repeated()
+            .collect()
+            .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
             .map_with(|statements, e| Statement::Block(statements).with_span(e.span()));
 
-        expr_statement().or(print_statement().or(block))
+        choice((expr_statement(), print_statement(), block))
     })
 }
 
