@@ -1,3 +1,5 @@
+use std::{cell::RefCell, rc::Rc};
+
 use ci_parser::{
     AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp,
 };
@@ -10,14 +12,14 @@ use crate::{
 /// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
     /// Evaluate an expression to a Value.
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError>;
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
 }
 
 /// Evaluates literal expressions into concrete values
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-literals
 impl Evaluate for Literal {
-    fn evaluate(self, _environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, _environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Literal::Nil => Ok(Value::Nil),
             Literal::True => Ok(Value::Bool(true)),
@@ -29,12 +31,12 @@ impl Evaluate for Literal {
 }
 
 impl Evaluate for Expr {
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Expr::Literal(literal) => literal.evaluate(environment),
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
-            Expr::Variable(variable) => environment.get(&variable.to_string()),
+            Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::Error(_) => unreachable!(),
@@ -44,7 +46,7 @@ impl Evaluate for Expr {
 
 /// Evaluates a group expression, an expression surrounded by parentheses.
 impl Evaluate for GroupExpr {
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
         expr.inner.evaluate(environment)
     }
@@ -54,7 +56,7 @@ impl Evaluate for GroupExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-unary-expressions
 impl Evaluate for UnaryExpr {
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
         let value = right.inner.evaluate(environment)?;
         match self.op {
@@ -75,10 +77,10 @@ impl Evaluate for UnaryExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
-        let lhs = left.inner.evaluate(environment)?;
+        let lhs = left.inner.evaluate(environment.clone())?;
         let rhs = right.inner.evaluate(environment)?;
 
         let value = match (op, &lhs, &rhs) {
@@ -106,27 +108,30 @@ impl Evaluate for BinaryExpr {
 }
 
 impl Evaluate for AssignmentExpr {
-    fn evaluate(self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { variable, rhs } = self;
 
-        let value = rhs.inner.evaluate(environment)?;
-        environment.assign(variable.inner, value.clone())?;
+        let value = rhs.inner.evaluate(environment.clone())?;
+        environment.borrow().assign(variable.inner, value.clone())?;
         Ok(value)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::{cell::RefCell, rc::Rc};
+
     use ci_parser::LoxParser;
 
-    use crate::{Value, error::RuntimeError, evaluate::Evaluate};
+    use crate::{Environment, Value, error::RuntimeError, evaluate::Evaluate};
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        expr.value.evaluate(&mut crate::Environment::global())
+        expr.value
+            .evaluate(Rc::new(RefCell::new(Environment::global())))
     }
 
     #[test]
