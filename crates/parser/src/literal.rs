@@ -54,6 +54,8 @@ impl std::fmt::Display for Literal {
 }
 
 /// Parses all literals.
+///
+/// Grammar rule: `NUMBER | STRING | "true" | "false" | "nil" ;`
 pub fn literal<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
@@ -132,6 +134,7 @@ mod tests {
     #[test]
     fn parses_primary_expressions() {
         assert!(parse_primary("(12)").is_ok());
+        assert!(parse_primary("((42))").is_ok());
         assert!(parse_primary("variable").is_ok());
     }
 }

@@ -23,9 +23,9 @@ impl std::fmt::Display for AssignmentExpr {
     }
 }
 
-/// Assignment expression parser
+/// Assignment expression parser, e. g. `foo = true;`
 ///
-/// Assignment: `foo = true;`
+/// Grammar rule: `expression = assignment`
 pub fn assignment_expr<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where

@@ -6,12 +6,52 @@ This repository contains language lexer, parser, virtual machine and interpreter
 
 This is to show case modern Rust, using a few selected libraries. It's a good opportunity to get experience with the following crates.
 
-* [`logos`] - a fast / simple lexer
-* [`chumsky`] - a parser library & parser combinator
-* [`ariadne`] - a compiler diagnostics crate for error reporting
+- [`logos`] - a fast / simple lexer
+- [`chumsky`] - a parser library & parser combinator
+- [`ariadne`] - a compiler diagnostics crate for error reporting
 
 The idea is not to translate the content to code directly, but to learn how to use the existing libraries to provide the same functionality.
 
+## Grammar
+
+The following list the up-to-date expression and statement grammar.
+
+Expressions:
+
+```text
+expression     → assignment ;
+assignment     → IDENTIFIER "=" assignment | equality ;
+
+equality       → comparison ( ( "!=" | "==" ) comparison )* ;
+comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+term           → factor ( ( "-" | "+" ) factor )* ;
+factor         → unary ( ( "/" | "*" ) )* unary ;
+unary          → ( "!" | "-" ) unary ;
+
+primary        → literal | "(" expression ")" | IDENTIFIER ;
+literal        → NUMBER | STRING | "true" | "false" | "nil" ;
+grouping       → "(" expression ")" ;
+```
+
+Statements:
+
+```
+program        → statement* EOF ;
+
+declaration    → varDecl
+               | statement ;
+
+varDecl        → "var" IDENTIFIER ( "=" expression )? ";" ;
+
+statement      → exprStmt
+               | printStmt
+               | block ;
+
+block          → "{" declaration* "}" ;
+
+exprStmt       → expression ";" ;
+printStmt      → "print" expression ";" ;
+```
 
 <!-- External references -->
 
