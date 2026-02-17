@@ -14,7 +14,7 @@ The idea is not to translate the content to code directly, but to learn how to u
 
 ## Grammar
 
-The following list the up-to-date expression and statement grammar.
+The following is the current list of expression and statement grammar as implemented. This is based on Crafting Interpreter's [Syntax Grammar](https://craftinginterpreters.com/appendix-i.html#syntax-grammar).
 
 Expressions:
 
