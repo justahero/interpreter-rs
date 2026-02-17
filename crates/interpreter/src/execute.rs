@@ -13,6 +13,7 @@ pub trait Execute {
 impl Execute for Statement {
     fn execute(self, environment: Rc<RefCell<Environment>>) -> Result<(), RuntimeError> {
         match self {
+            Statement::Dummy => {}
             Statement::Print(expr) => {
                 println!("{}", expr.inner.evaluate(environment)?);
             }
@@ -30,6 +31,14 @@ impl Execute for Statement {
                 let environment = Rc::new(RefCell::new(Environment::local(environment.clone())));
                 for statement in statements {
                     statement.inner.execute(environment.clone())?
+                }
+            }
+            Statement::If(conditional, then_, else_) => {
+                let conditional = conditional.inner.evaluate(environment.clone())?;
+                if conditional.is_truthy() {
+                    then_.inner.execute(environment.clone())?;
+                } else if let Some(else_) = else_ {
+                    else_.inner.execute(environment.clone())?;
                 }
             }
         }
