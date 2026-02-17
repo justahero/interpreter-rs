@@ -1,7 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{
-    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, Spanned, UnaryExpr, UnaryOp,
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, LogicalExpr, LogicalOp,
+    Spanned, UnaryExpr, UnaryOp,
 };
 
 use crate::{
@@ -36,6 +37,7 @@ impl Evaluate for Expr {
             Expr::Literal(literal) => literal.evaluate(environment),
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
+            Expr::Logical(expr) => expr.evaluate(environment),
             Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
@@ -104,6 +106,19 @@ impl Evaluate for BinaryExpr {
         };
 
         Ok(value)
+    }
+}
+
+impl Evaluate for LogicalExpr {
+    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let Self { lhs, op, rhs } = self;
+        let left = lhs.inner.evaluate(environment.clone())?;
+
+        match op {
+            LogicalOp::And if left.is_truthy() => Ok(left),
+            LogicalOp::Or if !left.is_truthy() => Ok(left),
+            _ => rhs.inner.evaluate(environment.clone()),
+        }
     }
 }
 

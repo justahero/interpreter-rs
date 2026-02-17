@@ -1,8 +1,10 @@
 use chumsky::span::Spanned;
 
 use crate::{
-    BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp, assignment::AssignmentExpr,
+    BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp,
+    assignment::AssignmentExpr,
     group::GroupExpr,
+    logical::{LogicalExpr, LogicalOp},
 };
 
 #[derive(Debug, Clone, PartialEq, Hash)]
@@ -27,6 +29,8 @@ pub enum Expr {
     Literal(Literal),
     /// A binary expression, e.g. `1 + 2`
     Binary(Box<BinaryExpr>),
+    /// A logical expression, e.g. `x and y`.
+    Logical(Box<LogicalExpr>),
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
@@ -44,6 +48,7 @@ impl std::fmt::Display for Expr {
             Expr::Literal(literal) => write!(f, "{literal}"),
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Variable(variable) => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
@@ -62,6 +67,10 @@ impl Expr {
 
     pub fn binary(lhs: Spanned<Expr>, op: BinaryOp, rhs: Spanned<Expr>) -> Self {
         Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
+    }
+
+    pub fn logical(lhs: Spanned<Expr>, op: LogicalOp, rhs: Spanned<Expr>) -> Self {
+        Self::Logical(Box::new(LogicalExpr::new(lhs, op, rhs)))
     }
 
     pub fn number(value: f64) -> Self {
