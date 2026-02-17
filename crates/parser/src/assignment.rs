@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, binary::binary_expr};
+use crate::{Expr, Variable, binary::equality, logical::logical};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AssignmentExpr {
@@ -42,10 +42,12 @@ pub fn assignment_expr<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    ident()
-        .then(just(Token::Equal).ignore_then(binary_expr()))
+    let assignment = ident()
+        .then(just(Token::Equal).ignore_then(equality()))
         .then_ignore(just(Token::Semicolon))
-        .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()))
+        .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
+
+    assignment.or(logical())
 }
 
 #[cfg(test)]

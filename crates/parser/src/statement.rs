@@ -167,4 +167,10 @@ mod tests {
         let source = "if (3 > 2) { print x; } else { print y; }";
         assert!(parse_stmt(source).is_ok());
     }
+
+    #[test]
+    fn parse_logical_blocks() {
+        assert!(parse_stmt(r#"print "hi" or 2;"#).is_ok());
+        assert!(parse_stmt(r#"print nil or "yes";"#).is_ok());
+    }
 }

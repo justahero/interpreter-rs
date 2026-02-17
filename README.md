@@ -20,13 +20,17 @@ Expressions:
 
 ```text
 expression     → assignment ;
-assignment     → IDENTIFIER "=" assignment | equality ;
+assignment     → IDENTIFIER "=" assignment | logic_or ;
 
 equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 term           → factor ( ( "-" | "+" ) factor )* ;
 factor         → unary ( ( "/" | "*" ) )* unary ;
 unary          → ( "!" | "-" ) unary ;
+
+# logical operators
+logic_or       → logic_and ( "or" logic_and )* ;
+logic_and      → equality ( "and" equality )* ;
 
 primary        → literal | "(" expression ")" | IDENTIFIER ;
 literal        → NUMBER | STRING | "true" | "false" | "nil" ;
