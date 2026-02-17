@@ -63,7 +63,12 @@ where
 /// Parses a statement.
 ///
 /// Grammar rule:
-/// `statement → exprStmt | printStmt | block ;`
+/// `statement → varDecl | exprStmt | ifStmt | printStmt | block ;`
+///
+/// Good information on infinite left recursion can be found
+/// * https://github.com/zesterer/chumsky/issues/605
+/// * https://github.com/zesterer/chumsky/issues/922
+/// * https://github.com/zesterer/chumsky/discussions/575
 pub fn statement<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
