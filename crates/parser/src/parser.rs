@@ -4,7 +4,7 @@ use ci_scanner::{Scanner, Token};
 use crate::{
     Expr, ParserError,
     assignment::assignment_expr,
-    binary::binary_expr,
+    binary::equality,
     literal::primary,
     statement::{Statement, statement},
 };
@@ -20,7 +20,7 @@ pub fn expression<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let equality = binary_expr().or(primary());
+    let equality = equality().or(primary());
     assignment_expr().or(equality)
 }
 

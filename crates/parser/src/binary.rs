@@ -51,7 +51,18 @@ impl std::fmt::Display for BinaryOp {
 }
 
 /// Combines all possible binary expression parsers with precedence.
-pub(crate) fn binary_expr<'tokens, I>()
+///
+/// The top level grammar rule presented is `equality`.
+/// The following binary / unary grammar rules are covered:
+///
+/// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
+/// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+/// term           → factor ( ( "-" | "+" ) factor )* ;
+/// factor         → unary ( ( "/" | "*" ) )* unary ;
+/// unary          → ( "!" | "-" ) unary ;
+///
+/// TODO: refactor using pratt parser with precedence values.
+pub fn equality<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
@@ -132,11 +143,11 @@ impl std::fmt::Display for BinaryExpr {
 mod tests {
     use chumsky::Parser;
 
-    use super::binary_expr;
+    use super::equality;
     use crate::{ExprResult, tests::scan_tokens};
 
     fn parse_binary(input: &str) -> ExprResult<'_> {
-        binary_expr().parse(scan_tokens(input)).into_result()
+        equality().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
