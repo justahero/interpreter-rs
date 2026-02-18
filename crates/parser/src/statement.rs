@@ -6,6 +6,34 @@ use crate::parser::program_parser;
 use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 
 #[derive(Debug)]
+pub struct ForLoopStmt {
+    /// Variable initializer
+    pub init: Spanned<Statement>,
+    /// Conditional expression
+    pub conditional: Option<Spanned<Expr>>,
+    /// Update expression, e.g. increment
+    pub increment: Option<Spanned<Expr>>,
+    /// The statement to execute
+    pub statement: Spanned<Statement>,
+}
+
+impl ForLoopStmt {
+    pub fn new(
+        init: Spanned<Statement>,
+        conditional: Option<Spanned<Expr>>,
+        update: Option<Spanned<Expr>>,
+        statement: Spanned<Statement>,
+    ) -> Self {
+        Self {
+            init,
+            conditional,
+            increment: update,
+            statement,
+        }
+    }
+}
+
+#[derive(Debug)]
 pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
@@ -16,15 +44,17 @@ pub enum Statement {
     /// A variable declaration.
     VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
     /// Block statement.
-    Block(Vec<Spanned<Statement>>),
+    Block(Vec<Spanned<Self>>),
     /// If-Then-Else-block statement
     If(
         Spanned<Expr>,
-        Box<Spanned<Statement>>,
-        Option<Box<Spanned<Statement>>>,
+        Box<Spanned<Self>>,
+        Option<Box<Spanned<Self>>>,
     ),
     /// While loop statement
-    While(Spanned<Expr>, Box<Spanned<Statement>>),
+    While(Spanned<Expr>, Box<Spanned<Self>>),
+    /// For loop statement
+    For(Box<ForLoopStmt>),
 }
 
 impl Statement {
@@ -34,6 +64,20 @@ impl Statement {
 
     pub fn while_loop(expr: Spanned<Expr>, statement: Spanned<Statement>) -> Self {
         Self::While(expr, Box::new(statement))
+    }
+
+    pub fn for_loop(
+        init: Spanned<Self>,
+        conditional: Option<Spanned<Expr>>,
+        update: Option<Spanned<Expr>>,
+        statement: Spanned<Self>,
+    ) -> Self {
+        Self::For(Box::new(ForLoopStmt::new(
+            init,
+            conditional,
+            update,
+            statement,
+        )))
     }
 }
 
@@ -80,13 +124,14 @@ pub fn statement<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let conditional = expression()
+    let parentheses = expression()
         .clone()
         .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-        .labelled("conditional");
+        .labelled("parentheses");
 
     recursive(|expr| {
         let mut stmt = Recursive::declare();
+        let mut for_stmt = Recursive::declare();
         let mut if_stmt = Recursive::declare();
         let mut while_stmt = Recursive::declare();
 
@@ -102,15 +147,32 @@ where
 
             // statement rule
             let statement = expression_stmt()
+                .or(for_stmt.clone())
                 .or(if_stmt.clone())
                 .or(print_stmt())
                 .or(while_stmt.clone())
                 .or(block);
 
+            // for loop statement
+            for_stmt.define({
+                just(Token::ForKw)
+                    .ignore_then(just(Token::LeftParen))
+                    .ignore_then(var_declaration().or(expression_stmt()))
+                    .then(expression().or_not())
+                    .then_ignore(just(Token::Semicolon))
+                    .then(expression().or_not())
+                    .then_ignore(just(Token::RightParen))
+                    .then(statement.clone())
+                    .map_with(|(((init, cond), update), statement), e| {
+                        Statement::for_loop(init, cond, update, statement).with_span(e.span())
+                    })
+                    .labelled("for")
+            });
+
             // if-else statement
             if_stmt.define({
                 just(Token::IfKw)
-                    .ignore_then(conditional.clone())
+                    .ignore_then(parentheses.clone())
                     .then(statement.clone())
                     .then(
                         just(Token::ElseKw)
@@ -127,7 +189,7 @@ where
             // while block statement
             while_stmt.define({
                 just(Token::WhileKw)
-                    .ignore_then(conditional.clone())
+                    .ignore_then(parentheses.clone())
                     .then(statement.clone())
                     .map_with(|(expr, stmt), e| {
                         Statement::while_loop(expr, stmt).with_span(e.span())
@@ -219,5 +281,12 @@ mod tests {
             )
             .is_ok()
         );
+    }
+
+    #[test]
+    fn parses_for_loops() {
+        assert!(parse_stmt(r#"for (var i = 0; i < 10; i = i + 1) print i;"#).is_ok());
+        assert!(parse_stmt(r#"for (i = 0; i < 10; i = i + 1) { print i; }"#).is_ok());
+        assert!(parse_stmt(r#"for (i = 0 ;; ) { print "hello"; }"#).is_ok());
     }
 }
