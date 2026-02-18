@@ -151,9 +151,7 @@ mod tests {
 
     /// Helper function to parse a statement
     fn parse_stmt(input: &str) -> StmtResult<'_> {
-        let result = statement().parse(scan_tokens(input)).into_result();
-        dbg!(&result);
-        result
+        statement().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
