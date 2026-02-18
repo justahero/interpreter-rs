@@ -37,14 +37,13 @@ where
 /// Assignment expression parser, e. g. `foo = true;`
 ///
 /// Grammar rule: `expression = assignment`
-pub fn assignment_expr<'tokens, I>()
+pub fn assignment<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     let assignment = ident()
         .then(just(Token::Equal).ignore_then(equality()))
-        .then_ignore(just(Token::Semicolon))
         .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
 
     assignment.or(logical())
@@ -54,20 +53,20 @@ where
 mod tests {
     use chumsky::Parser;
 
-    use crate::{ExprResult, assignment::assignment_expr, tests::scan_tokens};
+    use crate::{ExprResult, assignment::assignment, tests::scan_tokens};
 
     /// Helper function to run assignment parser
     fn parse_assignment(input: &str) -> ExprResult<'_> {
-        assignment_expr().parse(scan_tokens(input)).into_result()
+        assignment().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
     fn assignments() {
-        assert!(parse_assignment("language = false;").is_ok());
-        assert!(parse_assignment("foo = 1 >= 2;").is_ok());
-        assert!(parse_assignment("foo = 3 * 4;").is_ok());
-        assert!(parse_assignment("foo = 8 - 4;").is_ok());
-        assert!(parse_assignment("foo = (8 + (1 * 3));").is_ok());
-        assert!(parse_assignment("foo = !1;").is_ok());
+        assert!(parse_assignment("language = false").is_ok());
+        assert!(parse_assignment("foo = 1 >= 2").is_ok());
+        assert!(parse_assignment("foo = 3 * 4").is_ok());
+        assert!(parse_assignment("foo = 8 - 4").is_ok());
+        assert!(parse_assignment("foo = (8 + (1 * 3))").is_ok());
+        assert!(parse_assignment("foo = !1").is_ok());
     }
 }
