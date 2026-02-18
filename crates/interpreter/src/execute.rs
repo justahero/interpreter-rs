@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use ci_parser::Statement;
+use ci_parser::{ForLoopStmt, Statement};
 
 use crate::{Environment, RuntimeError, evaluate::Evaluate};
 
@@ -44,6 +44,25 @@ impl Execute for Statement {
             Statement::While(conditional, statement) => {
                 while conditional.inner.evaluate(environment.clone())?.is_truthy() {
                     statement.inner.execute(environment.clone())?;
+                }
+            }
+            Statement::For(for_stmt) => {
+                let ForLoopStmt {
+                    init,
+                    conditional,
+                    increment,
+                    statement,
+                } = for_stmt.as_ref();
+
+                // mimick the for loop using while
+                init.inner.execute(environment.clone())?;
+                while let Some(cond) = conditional
+                    && cond.inner.evaluate(environment.clone())?.is_truthy()
+                {
+                    statement.inner.execute(environment.clone())?;
+                    if let Some(increment) = increment {
+                        increment.inner.evaluate(environment.clone())?;
+                    }
                 }
             }
         }

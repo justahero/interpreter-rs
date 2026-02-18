@@ -21,7 +21,7 @@ pub use group::GroupExpr;
 pub use literal::Literal;
 pub use logical::{LogicalExpr, LogicalOp};
 pub use parser::LoxParser;
-pub use statement::Statement;
+pub use statement::{ForLoopStmt, Statement};
 pub use unary::{UnaryExpr, UnaryOp};
 
 pub type Span = chumsky::span::SimpleSpan;
