@@ -13,26 +13,26 @@ use crate::{
 /// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
     /// Evaluate an expression to a Value.
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
 }
 
 /// Evaluates literal expressions into concrete values
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-literals
 impl Evaluate for Literal {
-    fn evaluate(self, _environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, _environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Literal::Nil => Ok(Value::Nil),
             Literal::True => Ok(Value::Bool(true)),
             Literal::False => Ok(Value::Bool(false)),
-            Literal::Number(number) => Ok(Value::Number(number)),
-            Literal::String(string) => Ok(Value::String(string)),
+            Literal::Number(number) => Ok(Value::Number(*number)),
+            Literal::String(string) => Ok(Value::String(string.clone())),
         }
     }
 }
 
 impl Evaluate for Expr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Expr::Literal(literal) => literal.evaluate(environment),
             Expr::Binary(binary) => binary.evaluate(environment),
@@ -48,7 +48,7 @@ impl Evaluate for Expr {
 
 /// Evaluates a group expression, an expression surrounded by parentheses.
 impl Evaluate for GroupExpr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
         expr.inner.evaluate(environment)
     }
@@ -58,7 +58,7 @@ impl Evaluate for GroupExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-unary-expressions
 impl Evaluate for UnaryExpr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
         let value = right.inner.evaluate(environment)?;
         match self.op {
@@ -79,7 +79,7 @@ impl Evaluate for UnaryExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
         let lhs = left.inner.evaluate(environment.clone())?;
@@ -101,7 +101,7 @@ impl Evaluate for BinaryExpr {
             _ => {
                 let lhs = Spanned::new(lhs, left.span.into_range());
                 let rhs = Spanned::new(rhs, right.span.into_range());
-                return Err(BinaryOpMismatchError::new(lhs, op, rhs).into());
+                return Err(BinaryOpMismatchError::new(lhs, *op, rhs).into());
             }
         };
 
@@ -110,7 +110,7 @@ impl Evaluate for BinaryExpr {
 }
 
 impl Evaluate for LogicalExpr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { lhs, op, rhs } = self;
         let left = lhs.inner.evaluate(environment.clone())?;
 
@@ -123,11 +123,13 @@ impl Evaluate for LogicalExpr {
 }
 
 impl Evaluate for AssignmentExpr {
-    fn evaluate(self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { variable, rhs } = self;
 
         let value = rhs.inner.evaluate(environment.clone())?;
-        environment.borrow().assign(variable.inner, value.clone())?;
+        environment
+            .borrow()
+            .assign(&variable.inner, value.clone())?;
         Ok(value)
     }
 }

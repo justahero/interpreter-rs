@@ -23,11 +23,17 @@ pub enum Statement {
         Box<Spanned<Statement>>,
         Option<Box<Spanned<Statement>>>,
     ),
+    /// While loop statement
+    While(Spanned<Expr>, Box<Spanned<Statement>>),
 }
 
 impl Statement {
     pub fn print(expr: Spanned<Expr>) -> Self {
         Self::Print(expr)
+    }
+
+    pub fn while_loop(expr: Spanned<Expr>, statement: Spanned<Statement>) -> Self {
+        Self::While(expr, Box::new(statement))
     }
 }
 
@@ -74,9 +80,15 @@ pub fn statement<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
+    let conditional = expression()
+        .clone()
+        .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+        .labelled("conditional");
+
     recursive(|expr| {
         let mut stmt = Recursive::declare();
-        let mut if_ = Recursive::declare();
+        let mut if_stmt = Recursive::declare();
+        let mut while_stmt = Recursive::declare();
 
         // TODO: re-evaluate, the declarations and `statement` rule seem a little off, clean up.
         stmt.define({
@@ -85,18 +97,20 @@ where
                 .repeated()
                 .collect::<Vec<_>>()
                 .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
-                .map_with(|statements, e| Statement::Block(statements).with_span(e.span()));
+                .map_with(|statements, e| Statement::Block(statements).with_span(e.span()))
+                .labelled("block");
 
             // statement rule
-            let statement = expression_stmt().or(if_.clone()).or(print_stmt()).or(block);
+            let statement = expression_stmt()
+                .or(if_stmt.clone())
+                .or(print_stmt())
+                .or(while_stmt.clone())
+                .or(block);
 
-            if_.define({
+            // if-else statement
+            if_stmt.define({
                 just(Token::IfKw)
-                    .ignore_then(
-                        expression()
-                            .clone()
-                            .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
-                    )
+                    .ignore_then(conditional.clone())
                     .then(statement.clone())
                     .then(
                         just(Token::ElseKw)
@@ -107,6 +121,18 @@ where
                     .map_with(|((expr, then_stmt), else_stmt), e| {
                         Statement::If(expr, Box::new(then_stmt), else_stmt).with_span(e.span())
                     })
+                    .labelled("if")
+            });
+
+            // while block statement
+            while_stmt.define({
+                just(Token::WhileKw)
+                    .ignore_then(conditional.clone())
+                    .then(statement.clone())
+                    .map_with(|(expr, stmt), e| {
+                        Statement::while_loop(expr, stmt).with_span(e.span())
+                    })
+                    .labelled("while")
             });
 
             // declaration rule
@@ -129,17 +155,23 @@ mod tests {
     }
 
     #[test]
-    fn parse_print_statement() {
+    fn parses_expression_statements() {
+        assert!(parse_stmt("x = true;").is_ok());
+        assert!(parse_stmt("x = x + 1;").is_ok());
+    }
+
+    #[test]
+    fn parses_print_statement() {
         assert!(parse_stmt("print \"hello world\";").is_ok());
     }
 
     #[test]
-    fn parse_invalid_print_statement() {
+    fn parses_invalid_print_statement() {
         assert!(parse_stmt("print \"hello world\";;").is_err());
     }
 
     #[test]
-    fn parse_expression_statement() {
+    fn parses_expression_statement() {
         assert!(parse_stmt("(1 * 3 + (8 / 2) + 1);").is_ok());
     }
 
@@ -169,8 +201,23 @@ mod tests {
     }
 
     #[test]
-    fn parse_logical_blocks() {
+    fn parses_logical_blocks() {
         assert!(parse_stmt(r#"print "hi" or 2;"#).is_ok());
         assert!(parse_stmt(r#"print nil or "yes";"#).is_ok());
+    }
+
+    #[test]
+    fn parses_while_statements() {
+        assert!(parse_stmt(r#"while (false) print true;"#).is_ok());
+        assert!(
+            parse_stmt(
+                r#"
+                while (x < 5) {
+                    print x;
+                    x = x + 1;
+                }"#
+            )
+            .is_ok()
+        );
     }
 }
