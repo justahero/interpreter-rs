@@ -3,7 +3,7 @@ use ci_scanner::{Scanner, Token};
 
 use crate::{
     Expr, ParserError,
-    assignment::assignment_expr,
+    assignment::assignment,
     binary::equality,
     literal::primary,
     statement::{Statement, statement},
@@ -21,7 +21,7 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     let equality = equality().or(primary());
-    assignment_expr().or(equality)
+    assignment().or(equality)
 }
 
 /// Implements the program parser, parses statements
