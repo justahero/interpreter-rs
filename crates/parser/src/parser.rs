@@ -92,4 +92,17 @@ mod tests {
     fn parse_statement() {
         assert!(parse("print true;").is_ok());
     }
+
+    #[test]
+    fn parses_statement_with_for_loop() {
+        let source = r#"
+            var a = 0;
+            var temp;
+            for (var b = 1; a < 10000; b = temp + b) {
+                print a;
+                temp = a;
+                a = b;
+            }"#;
+        assert!(parse(source).is_ok());
+    }
 }
