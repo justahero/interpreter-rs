@@ -113,7 +113,7 @@ where
 /// Parses a statement.
 ///
 /// Grammar rule:
-/// `statement → varDecl | exprStmt | ifStmt | printStmt | block ;`
+/// `statement → varDecl | exprStmt | forStmt | ifStmt | printStmt | block ;`
 ///
 /// Good information on infinite left recursion can be found
 /// * https://github.com/zesterer/chumsky/issues/605
