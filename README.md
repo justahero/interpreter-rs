@@ -16,28 +16,28 @@ The idea is not to translate the content to code directly, but to learn how to u
 
 The following is the current list of expression and statement grammar as implemented. This is based on Crafting Interpreter's [Syntax Grammar](https://craftinginterpreters.com/appendix-i.html#syntax-grammar).
 
-Expressions:
+### Expressions:
 
 ```text
 expression     → assignment ;
-assignment     → IDENTIFIER "=" assignment | logic_or ;
+assignment     → ( call "." )? IDENTIFIER "=" assignment | logic_or ;
 
+logic_or       → logic_and ( "or" logic_and )* ;
+logic_and      → equality ( "and" equality )* ;
 equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 term           → factor ( ( "-" | "+" ) factor )* ;
 factor         → unary ( ( "/" | "*" ) )* unary ;
-unary          → ( "!" | "-" ) unary ;
 
-# logical operators
-logic_or       → logic_and ( "or" logic_and )* ;
-logic_and      → equality ( "and" equality )* ;
-
+unary          → ( "!" | "-" ) unary | call ;
+call           → primary ( "(" arguments? ")" )* ;
 primary        → literal | "(" expression ")" | IDENTIFIER ;
 literal        → NUMBER | STRING | "true" | "false" | "nil" ;
 grouping       → "(" expression ")" ;
+arguments      → expression "(" "," expression )* ;
 ```
 
-Statements:
+### Statements:
 
 ```
 program        → statement* EOF ;
