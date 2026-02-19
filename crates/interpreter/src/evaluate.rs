@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{
-    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, LogicalExpr, LogicalOp,
-    Spanned, UnaryExpr, UnaryOp,
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, FnCallExpr, GroupExpr, Literal, LogicalExpr,
+    LogicalOp, Spanned, UnaryExpr, UnaryOp,
 };
 
 use crate::{
@@ -41,6 +41,7 @@ impl Evaluate for Expr {
             Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
+            Expr::FnCall(call) => call.evaluate(environment),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -131,6 +132,12 @@ impl Evaluate for AssignmentExpr {
             .borrow()
             .assign(&variable.inner, value.clone())?;
         Ok(value)
+    }
+}
+
+impl Evaluate for FnCallExpr {
+    fn evaluate(&self, _environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        todo!()
     }
 }
 

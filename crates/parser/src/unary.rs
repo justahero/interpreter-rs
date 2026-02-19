@@ -6,7 +6,7 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, literal::primary};
+use crate::{Expr, call::function_call, literal::primary};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -91,24 +91,22 @@ pub fn bang<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    recursive(|_p| {
-        just(Token::Bang)
-            .to(UnaryOp::Bang)
-            .repeated()
-            .foldr_with(primary(), |token, expr, e| {
-                Expr::unary(token, expr).with_span(e.span())
-            })
-            .labelled("!")
-    })
+    just(Token::Bang)
+        .to(UnaryOp::Bang)
+        .repeated()
+        .foldr_with(primary(), |token, expr, e| {
+            Expr::unary(token, expr).with_span(e.span())
+        })
+        .labelled("!")
 }
 
-/// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)`
+/// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)` and function calls
 pub fn unary_expr<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    recursive(|_p| bang().or(negate()))
+    bang().or(negate()).or(function_call())
 }
 
 #[cfg(test)]

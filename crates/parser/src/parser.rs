@@ -20,8 +20,7 @@ pub fn expression<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let equality = equality().or(primary());
-    assignment().or(equality)
+    assignment().or(equality().or(primary()))
 }
 
 /// Implements the program parser, parses statements
