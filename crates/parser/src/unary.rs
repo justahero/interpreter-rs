@@ -6,7 +6,7 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, Literal};
+use crate::{Expr, literal::primary};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -91,31 +91,11 @@ pub fn bang<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    recursive(|p| {
-        let primary = {
-            let parenthesized = p
-                .clone()
-                .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-                .map(Expr::group)
-                .labelled("Parentheses");
-
-            let primary = select! {
-                Token::NilKw => Expr::Literal(Literal::Nil),
-                Token::TrueKw => Expr::Literal(Literal::True),
-                Token::FalseKw => Expr::Literal(Literal::False),
-                Token::String(string) => Expr::Literal(Literal::String(string)),
-                Token::Number(value) => Expr::number(value),
-                Token::Ident(ident) => Expr::ident(ident),
-            }
-            .labelled("Primary");
-
-            parenthesized.or(primary)
-        };
-
+    recursive(|_p| {
         just(Token::Bang)
             .to(UnaryOp::Bang)
             .repeated()
-            .foldr_with(primary.spanned(), |token, expr, e| {
+            .foldr_with(primary(), |token, expr, e| {
                 Expr::unary(token, expr).with_span(e.span())
             })
             .labelled("!")
