@@ -40,15 +40,15 @@ where
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FnCallExpr {
-    /// The function identifier.
-    pub name: Spanned<Expr>,
+    /// The function callee, the name.
+    pub callee: Spanned<Expr>,
     /// The list of optional arguments passed to the function.
     pub arguments: Vec<Spanned<Expr>>,
 }
 
 impl FnCallExpr {
-    pub fn new(name: Spanned<Expr>, arguments: Vec<Spanned<Expr>>) -> Self {
-        Self { name, arguments }
+    pub fn new(callee: Spanned<Expr>, arguments: Vec<Spanned<Expr>>) -> Self {
+        Self { callee, arguments }
     }
 }
 
@@ -60,7 +60,7 @@ impl std::fmt::Display for FnCallExpr {
             .map(|arg| arg.inner.to_string())
             .collect::<Vec<_>>()
             .join(",");
-        write!(f, "{}({})", self.name.inner, args)
+        write!(f, "{}({})", self.callee.inner, args)
     }
 }
 

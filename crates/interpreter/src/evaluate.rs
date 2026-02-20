@@ -135,9 +135,20 @@ impl Evaluate for AssignmentExpr {
     }
 }
 
+/// Evaluates a function call.
+///
+/// The callee is evaluated first, then all the function arguments.
 impl Evaluate for FnCallExpr {
-    fn evaluate(&self, _environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
-        todo!()
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let Self { callee, arguments } = self;
+
+        let _value = callee.inner.evaluate(environment.clone())?;
+        let _arguments = arguments
+            .iter()
+            .map(|arg| arg.inner.evaluate(environment.clone()))
+            .collect::<Result<Vec<_>, _>>();
+
+        unimplemented!()
     }
 }
 
