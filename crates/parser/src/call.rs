@@ -10,6 +10,8 @@ use ci_scanner::Token;
 
 use crate::{Expr, literal::primary};
 
+const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
+
 /// Parses a function call of the form `foo(1, 2)`.
 ///
 /// When arguments are given, at least one expression is expected.
@@ -23,6 +25,7 @@ where
             .ignore_then(
                 p.clone()
                     .separated_by(just(Token::Comma))
+                    .at_most(MAX_NUMBER_OF_ARGUMENTS)
                     .collect::<Vec<_>>()
                     .labelled("function args"),
             )
