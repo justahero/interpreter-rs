@@ -26,13 +26,12 @@ pub enum Value {
 
 impl Value {
     pub fn type_name(&self) -> String {
-        let s = match self {
-            Value::Nil => "nil",
-            Value::Bool(_) => "bool",
-            Value::Number(_) => "number",
-            Value::String(_) => "string",
-        };
-        s.to_string()
+        match self {
+            Value::Nil => String::from("nil"),
+            Value::Bool(_) => String::from("bool"),
+            Value::Number(_) => String::from("number"),
+            Value::String(_) => String::from("string"),
+        }
     }
 
     pub fn string(input: &str) -> Self {
