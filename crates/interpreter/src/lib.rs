@@ -12,7 +12,7 @@ pub use interpreter::Interpreter;
 /// Represents a Value for evaluating literals / primary inputs in Rust.
 ///
 /// Covers all supported types in Lox.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Value {
     /// A nil / null value.
     Nil,
