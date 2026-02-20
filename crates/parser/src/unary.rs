@@ -91,13 +91,20 @@ pub fn bang<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    just(Token::Bang)
-        .to(UnaryOp::Bang)
-        .repeated()
-        .foldr_with(primary(), |token, expr, e| {
-            Expr::unary(token, expr).with_span(e.span())
-        })
-        .labelled("!")
+    recursive(|p| {
+        let parenthesized = p
+            .clone()
+            .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+            .labelled("Parentheses");
+
+        just(Token::Bang)
+            .to(UnaryOp::Bang)
+            .repeated()
+            .foldr_with(parenthesized.or(primary()), |token, expr, e| {
+                Expr::unary(token, expr).with_span(e.span())
+            })
+            .labelled("!")
+    })
 }
 
 /// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)` and function calls
@@ -142,6 +149,6 @@ mod tests {
         assert!(parse_unary("!!false").is_ok());
         assert!(parse_unary("!0.0").is_ok());
         assert!(parse_unary("!\"hello\"").is_ok());
-        assert!(parse_unary("!!!variable").is_ok());
+        assert!(parse_unary("!(!!variable)").is_ok());
     }
 }
