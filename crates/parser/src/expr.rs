@@ -3,6 +3,7 @@ use chumsky::span::Spanned;
 use crate::{
     BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp,
     assignment::AssignmentExpr,
+    call::FnCallExpr,
     group::GroupExpr,
     logical::{LogicalExpr, LogicalOp},
 };
@@ -39,6 +40,8 @@ pub enum Expr {
     Group(Box<GroupExpr>),
     /// An assignment expression
     Assignment(Box<AssignmentExpr>),
+    /// A function call
+    FnCall(Box<FnCallExpr>),
 }
 
 impl std::fmt::Display for Expr {
@@ -52,6 +55,7 @@ impl std::fmt::Display for Expr {
             Expr::Variable(variable) => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
         }
     }
 }
@@ -87,5 +91,12 @@ impl Expr {
 
     pub fn assignment(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
         Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
+    }
+
+    pub fn call(expr: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
+        Self::FnCall(Box::new(FnCallExpr::new(
+            expr,
+            arguments.unwrap_or_default(),
+        )))
     }
 }

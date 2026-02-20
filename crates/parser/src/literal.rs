@@ -80,17 +80,18 @@ pub fn primary<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let ident = any()
-        .filter(Token::is_ident)
-        .map_with(|t, e| Expr::variable(t.to_string()).with_span(e.span()));
-
-    let primary = literal().or(ident);
     recursive(|p| {
-        let parenthesized = p
+        let ident = any()
+            .filter(Token::is_ident)
+            .map_with(|t, e| Expr::variable(t.to_string()).with_span(e.span()));
+
+        let primary = literal().or(ident);
+        let parentheses = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
-        parenthesized.or(primary)
+
+        primary.or(parentheses)
     })
 }
 

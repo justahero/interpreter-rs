@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{
-    AssignmentExpr, BinaryExpr, BinaryOp, Expr, GroupExpr, Literal, LogicalExpr, LogicalOp,
-    Spanned, UnaryExpr, UnaryOp,
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, FnCallExpr, GroupExpr, Literal, LogicalExpr,
+    LogicalOp, Spanned, UnaryExpr, UnaryOp,
 };
 
 use crate::{
@@ -41,6 +41,7 @@ impl Evaluate for Expr {
             Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
+            Expr::FnCall(call) => call.evaluate(environment),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -131,6 +132,23 @@ impl Evaluate for AssignmentExpr {
             .borrow()
             .assign(&variable.inner, value.clone())?;
         Ok(value)
+    }
+}
+
+/// Evaluates a function call.
+///
+/// The callee is evaluated first, then all the function arguments.
+impl Evaluate for FnCallExpr {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let Self { callee, arguments } = self;
+
+        let _value = callee.inner.evaluate(environment.clone())?;
+        let _arguments = arguments
+            .iter()
+            .map(|arg| arg.inner.evaluate(environment.clone()))
+            .collect::<Result<Vec<_>, _>>();
+
+        unimplemented!()
     }
 }
 
