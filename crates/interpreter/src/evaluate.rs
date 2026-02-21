@@ -186,13 +186,12 @@ mod tests {
 
     #[test]
     fn evaluate_binary_expressions() -> anyhow::Result<()> {
-        assert_eq!(evaluate("10 - 11")?, Value::Number(-1.0));
-        assert_eq!(evaluate("1 + 2")?, Value::Number(3.0));
-        assert_eq!(evaluate("4 / 2")?, Value::Number(2.0));
-        assert_eq!(evaluate("5 * 5")?, Value::Number(25.0));
-        assert_eq!(
-            evaluate("\"hello \" + \"world\"")?,
-            Value::string("hello world")
+        assert!(matches!(evaluate("10 - 11")?, Value::Number(-1.0)));
+        assert!(matches!(evaluate("1 + 2")?, Value::Number(3.0)));
+        assert!(matches!(evaluate("4 / 2")?, Value::Number(2.0)));
+        assert!(matches!(evaluate("5 * 5")?, Value::Number(25.0)));
+        assert!(
+            evaluate("\"hello \" + \"world\"")?.is_equal(&Value::String("hello world".to_string()))
         );
         Ok(())
     }

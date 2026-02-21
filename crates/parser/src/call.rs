@@ -84,6 +84,11 @@ mod tests {
     }
 
     #[test]
+    fn returns_error_with_invalid_callee_types() {
+        assert!(parse_call(r#""unknown".(1, 2)"#).is_err());
+    }
+
+    #[test]
     fn returns_error_with_invalid_args() {
         assert!(parse_call("test(var a = 2);").is_err());
         assert!(parse_call("test(b = 2);").is_err());
