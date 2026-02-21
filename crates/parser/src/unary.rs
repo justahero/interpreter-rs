@@ -158,6 +158,7 @@ mod tests {
         assert!(parse_unary("---(32)").is_ok());
         assert!(parse_unary("-((32))").is_ok());
         assert!(parse_unary("-abc").is_ok());
+        assert!(parse_unary("-(-test(1, 2))").is_ok());
     }
 
     #[test]
@@ -175,6 +176,7 @@ mod tests {
         assert!(parse_unary("!0.0").is_ok());
         assert!(parse_unary("!\"hello\"").is_ok());
         assert!(parse_unary("!(!!variable)").is_ok());
+        assert!(parse_unary("!isvalid(1, 2)").is_ok());
     }
 
     #[test]
@@ -182,5 +184,6 @@ mod tests {
         assert!(parse_unary("hello()").is_ok());
         assert!(parse_unary("test(-1)").is_ok());
         assert!(parse_unary("hello(-bar(!1))").is_ok());
+        assert!(parse_unary("hello(wolrd(1, 2), true)").is_ok());
     }
 }
