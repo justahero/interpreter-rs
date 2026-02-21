@@ -1,5 +1,3 @@
-#![allow(unused_imports)]
-
 use chumsky::{
     error::Rich,
     input::ValueInput,
@@ -8,7 +6,7 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, call::function_call, literal::primary, parser::expression};
+use crate::{Expr, literal::primary};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -53,6 +51,32 @@ impl UnaryExpr {
 impl std::fmt::Display for UnaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}{}", self.op, self.right.inner)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FnCallExpr {
+    /// The function callee, the name.
+    pub callee: Spanned<Expr>,
+    /// The list of optional arguments passed to the function.
+    pub arguments: Vec<Spanned<Expr>>,
+}
+
+impl FnCallExpr {
+    pub fn new(callee: Spanned<Expr>, arguments: Vec<Spanned<Expr>>) -> Self {
+        Self { callee, arguments }
+    }
+}
+
+impl std::fmt::Display for FnCallExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let args = self
+            .arguments
+            .iter()
+            .map(|arg| arg.inner.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(f, "{}({})", self.callee.inner, args)
     }
 }
 
