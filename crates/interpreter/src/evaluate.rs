@@ -142,13 +142,20 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        let _value = callee.inner.evaluate(environment.clone())?;
-        let _arguments = arguments
+        dbg!(&callee);
+
+        let value = callee.inner.evaluate(environment.clone())?;
+        let arguments = arguments
             .iter()
             .map(|arg| arg.inner.evaluate(environment.clone()))
-            .collect::<Result<Vec<_>, _>>();
+            .collect::<Result<Vec<_>, _>>()?;
+
+        if arguments.is_empty() {
+            return Ok(value);
+        }
 
         unimplemented!()
+        // Ok(Value::Bool(true))
     }
 }
 

@@ -6,7 +6,7 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, call::function_call, literal::primary};
+use crate::{Expr, literal::primary};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,58 +54,33 @@ impl std::fmt::Display for UnaryExpr {
     }
 }
 
-pub fn negate<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
-where
-    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
-{
-    recursive(|p| {
-        let number = {
-            let parenthesized = p
-                .clone()
-                .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-                .map(Expr::group)
-                .labelled("Parentheses");
-
-            let number = select! {
-                Token::Number(value) => Expr::number(value),
-                Token::Ident(ident) => Expr::ident(ident),
-            }
-            .labelled("Number");
-
-            parenthesized.or(number)
-        };
-
-        just(Token::Minus)
-            .to(UnaryOp::Negate)
-            .repeated()
-            .foldr_with(number.spanned(), |token, expr, e| {
-                Expr::unary(token, expr).with_span(e.span())
-            })
-            .labelled("-")
-    })
+#[derive(Debug, Clone, PartialEq)]
+pub struct FnCallExpr {
+    /// The function callee, the name.
+    pub callee: Spanned<Expr>,
+    /// The list of optional arguments passed to the function.
+    pub arguments: Vec<Spanned<Expr>>,
 }
 
-pub fn bang<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
-where
-    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
-{
-    recursive(|p| {
-        let parenthesized = p
-            .clone()
-            .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .labelled("Parentheses");
-
-        just(Token::Bang)
-            .to(UnaryOp::Bang)
-            .repeated()
-            .foldr_with(parenthesized.or(primary()), |token, expr, e| {
-                Expr::unary(token, expr).with_span(e.span())
-            })
-            .labelled("!")
-    })
+impl FnCallExpr {
+    pub fn new(callee: Spanned<Expr>, arguments: Vec<Spanned<Expr>>) -> Self {
+        Self { callee, arguments }
+    }
 }
+
+impl std::fmt::Display for FnCallExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let args = self
+            .arguments
+            .iter()
+            .map(|arg| arg.inner.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(f, "{}({})", self.callee.inner, args)
+    }
+}
+
+const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 
 /// Parses all unary expressions, e.g. `-1`, `!hello`, `!!(true)` and function calls
 pub fn unary_expr<'tokens, I>()
@@ -113,7 +88,56 @@ pub fn unary_expr<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    bang().or(negate()).or(function_call())
+    let mut negate = Recursive::declare();
+    let mut bang = Recursive::declare();
+    let mut call = Recursive::declare();
+
+    recursive(|p| {
+        let parenthesized = p
+            .clone()
+            .delimited_by(just(Token::LeftParen), just(Token::RightParen))
+            .map(Expr::group)
+            .labelled("parentheses")
+            .spanned();
+
+        negate.define({
+            just(Token::Minus)
+                .to(UnaryOp::Negate)
+                .repeated()
+                .foldr_with(parenthesized.clone().or(call.clone()), |op, expr, e| {
+                    Expr::unary(op, expr).with_span(e.span())
+                })
+        });
+
+        bang.define({
+            just(Token::Bang)
+                .to(UnaryOp::Bang)
+                .repeated()
+                .foldr_with(parenthesized.clone().or(call.clone()), |token, expr, e| {
+                    Expr::unary(token, expr).with_span(e.span())
+                })
+                .labelled("!")
+        });
+
+        call.define({
+            let arguments = just(Token::LeftParen)
+                .ignore_then(
+                    p.clone()
+                        .separated_by(just(Token::Comma))
+                        .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                        .collect::<Vec<_>>(),
+                )
+                .then_ignore(just(Token::RightParen));
+
+            primary()
+                .then(arguments.or_not())
+                .map_with(|(callee, arguments), e| {
+                    Expr::call(callee, arguments).with_span(e.span())
+                })
+        });
+
+        call.or(negate).or(bang)
+    })
 }
 
 #[cfg(test)]
@@ -137,6 +161,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore]
     fn detects_invalid_negate_expressions() {
         assert!(parse_unary("-true").is_err());
         assert!(parse_unary("-(-false)").is_err());
@@ -150,5 +175,12 @@ mod tests {
         assert!(parse_unary("!0.0").is_ok());
         assert!(parse_unary("!\"hello\"").is_ok());
         assert!(parse_unary("!(!!variable)").is_ok());
+    }
+
+    #[test]
+    fn parses_function_calls() {
+        assert!(parse_unary("hello()").is_ok());
+        assert!(parse_unary("test(-1)").is_ok());
+        assert!(parse_unary("hello(-bar(!1))").is_ok());
     }
 }

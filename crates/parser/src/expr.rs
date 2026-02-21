@@ -3,9 +3,9 @@ use chumsky::span::Spanned;
 use crate::{
     BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp,
     assignment::AssignmentExpr,
-    call::FnCallExpr,
     group::GroupExpr,
     logical::{LogicalExpr, LogicalOp},
+    unary::FnCallExpr,
 };
 
 #[derive(Debug, Clone, PartialEq, Hash)]
