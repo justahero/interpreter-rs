@@ -151,4 +151,10 @@ mod tests {
         assert!(parse_unary("!\"hello\"").is_ok());
         assert!(parse_unary("!(!!variable)").is_ok());
     }
+
+    #[test]
+    #[ignore]
+    fn parses_function_calls() {
+        assert!(parse_unary("hello()").is_ok());
+    }
 }

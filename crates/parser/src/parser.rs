@@ -4,8 +4,6 @@ use ci_scanner::{Scanner, Token};
 use crate::{
     Expr, ParserError,
     assignment::assignment,
-    binary::equality,
-    literal::primary,
     statement::{Statement, statement},
 };
 
@@ -20,7 +18,7 @@ pub fn expression<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    assignment().or(equality().or(primary()))
+    assignment()
 }
 
 /// Implements the program parser, parses statements
@@ -57,7 +55,7 @@ impl<'a> LoxParser<'a> {
         expression()
             .parse(self.scanner.scan_tokens())
             .into_result()
-            .map(|expression| expression.into())
+            .map(crate::Spanned::from)
             .map_err(|errors| errors.iter().map(|error| error.into()).collect::<Vec<_>>())
     }
 
