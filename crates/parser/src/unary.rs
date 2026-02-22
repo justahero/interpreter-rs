@@ -120,20 +120,31 @@ where
         });
 
         call.define({
-            let arguments = just(Token::LeftParen)
-                .ignore_then(
-                    p.clone()
-                        .separated_by(just(Token::Comma))
-                        .at_most(MAX_NUMBER_OF_ARGUMENTS)
-                        .collect::<Vec<_>>(),
-                )
-                .then_ignore(just(Token::RightParen));
+            let arguments = p
+                .clone()
+                .separated_by(just(Token::Comma))
+                .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                .collect::<Vec<_>>()
+                .labelled("function args");
 
-            primary()
-                .then(arguments.or_not())
+            let ident = select! {
+                Token::Ident(ident) => Expr::ident(ident),
+            }
+            .spanned()
+            .labelled("ident");
+
+            let call = ident
+                .then(
+                    arguments
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
                 .map_with(|(callee, arguments), e| {
                     Expr::call(callee, arguments).with_span(e.span())
                 })
+                .labelled("function call");
+
+            call.or(primary())
         });
 
         call.or(negate).or(bang)
