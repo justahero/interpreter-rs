@@ -6,7 +6,10 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, literal::primary};
+use crate::{
+    Expr, Variable,
+    literal::{ident, primary},
+};
 
 /// Represents all supported unaryy operations.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -57,13 +60,13 @@ impl std::fmt::Display for UnaryExpr {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FnCallExpr {
     /// The function callee, the name.
-    pub callee: Spanned<Expr>,
+    pub callee: Spanned<Variable>,
     /// The list of optional arguments passed to the function.
     pub arguments: Vec<Spanned<Expr>>,
 }
 
 impl FnCallExpr {
-    pub fn new(callee: Spanned<Expr>, arguments: Vec<Spanned<Expr>>) -> Self {
+    pub fn new(callee: Spanned<Variable>, arguments: Vec<Spanned<Expr>>) -> Self {
         Self { callee, arguments }
     }
 }
@@ -127,13 +130,7 @@ where
                 .collect::<Vec<_>>()
                 .labelled("function args");
 
-            let ident = select! {
-                Token::Ident(ident) => Expr::ident(ident),
-            }
-            .spanned()
-            .labelled("ident");
-
-            let call = ident
+            let call = ident()
                 .then(
                     arguments
                         .or_not()
