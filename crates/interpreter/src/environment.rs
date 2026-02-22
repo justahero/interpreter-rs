@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use crate::Value;
+use crate::{Value, native::Clock};
 
 #[derive(Debug, thiserror::Error)]
 pub enum VariableError {
@@ -21,9 +21,15 @@ pub struct Environment {
 
 impl Environment {
     pub fn global() -> Self {
+        let mut variables = HashMap::new();
+        variables.insert(
+            "clock".to_string(),
+            Some(Value::Callable(Box::new(Clock::new()))),
+        );
+
         Self {
             enclosing: None,
-            variables: RefCell::new(HashMap::new()),
+            variables: RefCell::new(variables),
         }
     }
 

@@ -3,12 +3,14 @@ mod error;
 mod evaluate;
 mod execute;
 mod interpreter;
+mod native;
 
 use dyn_clone::DynClone;
 pub use environment::Environment;
 pub use error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
+pub use native::Clock;
 
 dyn_clone::clone_trait_object!(LoxCallable);
 

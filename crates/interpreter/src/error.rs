@@ -20,7 +20,6 @@ impl TypeMismatchError {
     }
 }
 
-/// TODO: check how to pass `Spanned<Value>` here.
 #[derive(Debug, thiserror::Error)]
 #[error("Binary operation '{}' with incompatible types", op)]
 pub struct BinaryOpMismatchError {
@@ -48,4 +47,7 @@ pub enum RuntimeError {
     VariableError(#[from] VariableError),
     #[error("Unknown error occurred")]
     Unknown,
+    /// Generic error, try to use specific errors.
+    #[error("{0}")]
+    Error(String),
 }
