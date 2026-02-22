@@ -142,8 +142,6 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        dbg!(&callee);
-
         let value = callee.inner.evaluate(environment.clone())?;
         let arguments = arguments
             .iter()
