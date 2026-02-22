@@ -35,7 +35,7 @@ pub enum Expr {
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
-    Variable(Variable),
+    Variable(Spanned<Variable>),
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
     /// An assignment expression
@@ -52,7 +52,7 @@ impl std::fmt::Display for Expr {
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Variable(variable) => write!(f, "{}", variable),
+            Expr::Variable(variable) => write!(f, "{}", variable.inner),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
@@ -61,10 +61,6 @@ impl std::fmt::Display for Expr {
 }
 
 impl Expr {
-    pub fn variable(ident: String) -> Self {
-        Self::Variable(Variable::Ident(ident.to_string()))
-    }
-
     pub fn unary(op: UnaryOp, rhs: Spanned<Expr>) -> Self {
         Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
     }
@@ -81,8 +77,8 @@ impl Expr {
         Self::Literal(Literal::Number(value))
     }
 
-    pub fn ident(ident: String) -> Self {
-        Self::Variable(Variable::Ident(ident))
+    pub fn ident(ident: Spanned<Variable>) -> Self {
+        Self::Variable(ident)
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {
@@ -93,9 +89,9 @@ impl Expr {
         Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
     }
 
-    pub fn call(expr: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
+    pub fn call(variable: Spanned<Variable>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
         Self::FnCall(Box::new(FnCallExpr::new(
-            expr,
+            variable,
             arguments.unwrap_or_default(),
         )))
     }

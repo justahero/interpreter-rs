@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, binary::equality, logical::logical};
+use crate::{Expr, Variable, binary::equality, literal::ident, logical::logical};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AssignmentExpr {
@@ -21,17 +21,6 @@ impl std::fmt::Display for AssignmentExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} = {}", self.variable.inner, self.rhs.inner)
     }
-}
-
-/// Parses an IDENTIFIER.
-pub fn ident<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Variable>, extra::Err<Rich<'tokens, Token>>> + Clone
-where
-    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
-{
-    any()
-        .filter(Token::is_ident)
-        .map_with(|t, e| Variable::Ident(t.to_string()).with_span(e.span()))
 }
 
 /// Assignment expression parser, e. g. `foo = true;`
