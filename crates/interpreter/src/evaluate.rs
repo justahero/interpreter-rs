@@ -142,7 +142,7 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        let callee = &callee.inner.evaluate(environment.clone())?;
+        // let value = callee.inner.evaluate(environment.clone())?;
         match environment.borrow().get(&callee.to_string())? {
             Value::Callable(callable) => {
                 let arguments = arguments
@@ -151,7 +151,7 @@ impl Evaluate for FnCallExpr {
                     .collect::<Result<Vec<_>, _>>()?;
                 callable.call(&arguments)
             }
-            _ => Err(CallableError::NotFound(callee.to_string()).into()),
+            _ => Err(CallableError::NotFound(callee.clone().into()).into()),
         }
     }
 }

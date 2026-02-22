@@ -1,12 +1,12 @@
-use ci_parser::{BinaryOp, Spanned};
+use ci_parser::{BinaryOp, Expr, Spanned};
 
 use crate::{Value, environment::VariableError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum CallableError {
     /// The callable was not found, but expected
-    #[error("Callable function '{0}' not found.")]
-    NotFound(String),
+    #[error("Callable function '{}' not found.", _0.value)]
+    NotFound(Spanned<Expr>),
 }
 
 #[derive(Debug, thiserror::Error)]

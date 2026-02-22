@@ -61,7 +61,24 @@ impl Reporter for TypeMismatchError {
 
 impl Reporter for CallableError {
     fn report(&self, filename: &str) -> ErrorReport<'_> {
-        todo!()
+        let filename = filename.to_string();
+
+        match self {
+            CallableError::NotFound(expr) => {
+                let reason = self.to_string();
+                let span = expr.span.clone();
+                let label = Label::new((filename.clone(), span.clone()))
+                    .with_message(reason.clone())
+                    .with_color(Color::Red);
+
+                Report::build(ReportKind::Error, (filename.clone(), span.clone()))
+                    .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+                    .with_code(3)
+                    .with_message(reason)
+                    .with_label(label)
+                    .finish()
+            }
+        }
     }
 }
 
@@ -71,7 +88,7 @@ impl Reporter for RuntimeError {
         match self {
             RuntimeError::BinaryOpMismatch(error) => error.report(filename),
             RuntimeError::TypeMismatch(error) => error.report(filename),
-            // RuntimeError::CallableError(error) => error.report(filename),
+            RuntimeError::CallableError(error) => error.report(filename),
             _ => unimplemented!(),
         }
     }
