@@ -108,25 +108,16 @@ where
 mod tests {
     use chumsky::Parser;
 
-    use crate::{
-        Expr, ExprResult, Literal,
-        literal::{literal, primary},
-        tests::scan_tokens,
-    };
+    use crate::{Expr, ExprResult, Literal, literal::primary, tests::scan_tokens};
 
     /// Test helper to parser primary expressions.
     fn parse_primary(input: &str) -> ExprResult<'_> {
         primary().parse(scan_tokens(input)).into_result()
     }
 
-    /// Test helper to parser literal from input.
-    fn parse_literal(input: &str) -> ExprResult<'_> {
-        literal().parse(scan_tokens(input)).into_result()
-    }
-
     #[track_caller]
     fn assert_parse_literal(input: &str, literal: Literal) {
-        let result = parse_literal(input);
+        let result = parse_primary(input);
         assert!(result.is_ok());
         let expr = result.expect("Failed to get expr");
         assert_eq!(expr.inner, Expr::Literal(literal));
@@ -139,6 +130,12 @@ mod tests {
         assert_parse_literal("nil", Literal::Nil);
         assert_parse_literal("1.23", Literal::Number(1.23));
         assert_parse_literal("\"hello\"", Literal::String("hello".to_string()));
+    }
+
+    #[test]
+    fn parse_idents() {
+        assert!(parse_primary("test").is_ok());
+        assert!(parse_primary("(test)").is_ok());
     }
 
     #[test]
