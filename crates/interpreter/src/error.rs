@@ -1,6 +1,6 @@
 use ci_parser::{BinaryOp, Spanned, Variable};
 
-use crate::{Value, environment::VariableError};
+use crate::Value;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CallableError {
@@ -52,8 +52,8 @@ pub enum RuntimeError {
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
-    #[error("Variable error: {0}.")]
-    VariableError(#[from] VariableError),
+    #[error("Undefined identifier {}", _0.value)]
+    UndefinedIdent(Spanned<Variable>),
     #[error("Unknown error occurred")]
     Unknown,
     /// Generic error, try to use specific errors.

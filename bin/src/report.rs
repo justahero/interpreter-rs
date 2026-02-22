@@ -1,6 +1,6 @@
 use ariadne::{Color, Fmt, Label, Report, ReportKind};
 use ci_interpreter::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
-use ci_parser::ParserError;
+use ci_parser::{ParserError, Spanned, Variable};
 
 pub type ErrorReport<'r> = ariadne::Report<'r, (String, std::ops::Range<usize>)>;
 
@@ -82,6 +82,26 @@ impl Reporter for CallableError {
     }
 }
 
+fn report_undefined_ident<'a>(
+    variable: &Spanned<Variable>,
+    reason: String,
+    filename: &str,
+) -> ErrorReport<'a> {
+    let filename = filename.to_string();
+    let span = variable.span.clone();
+
+    let label = Label::new((filename.clone(), span.clone()))
+        .with_message(reason.clone())
+        .with_color(Color::Red);
+
+    Report::build(ReportKind::Error, (filename.clone(), span.clone()))
+        .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+        .with_code(3)
+        .with_message(reason)
+        .with_label(label)
+        .finish()
+}
+
 impl Reporter for RuntimeError {
     fn report(&self, filename: &str) -> ErrorReport<'_> {
         // TODO: handle other errors
@@ -89,6 +109,9 @@ impl Reporter for RuntimeError {
             RuntimeError::BinaryOpMismatch(error) => error.report(filename),
             RuntimeError::TypeMismatch(error) => error.report(filename),
             RuntimeError::CallableError(error) => error.report(filename),
+            RuntimeError::UndefinedIdent(variable) => {
+                report_undefined_ident(variable, self.to_string(), filename)
+            }
             _ => unimplemented!(),
         }
     }

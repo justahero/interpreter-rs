@@ -38,7 +38,10 @@ impl Evaluate for Expr {
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
             Expr::Logical(expr) => expr.evaluate(environment),
-            Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
+            Expr::Variable(variable) => environment
+                .borrow()
+                .get(&variable.to_string())
+                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into())),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
@@ -130,7 +133,8 @@ impl Evaluate for AssignmentExpr {
         let value = rhs.inner.evaluate(environment.clone())?;
         environment
             .borrow()
-            .assign(&variable.inner, value.clone())?;
+            .assign(&variable.inner, value.clone())
+            .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into()))?;
         Ok(value)
     }
 }
@@ -142,8 +146,11 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        // let value = callee.inner.evaluate(environment.clone())?;
-        match environment.borrow().get(&callee.to_string())? {
+        match environment
+            .borrow()
+            .get(&callee.to_string())
+            .map_err(|_| RuntimeError::UndefinedIdent(callee.clone().into()))?
+        {
             Value::Callable(callable) => {
                 let arguments = arguments
                     .iter()
