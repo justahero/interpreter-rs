@@ -7,7 +7,7 @@ mod native;
 
 use dyn_clone::DynClone;
 pub use environment::Environment;
-pub use error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
+pub use error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
 pub use native::Clock;
@@ -17,13 +17,9 @@ dyn_clone::clone_trait_object!(LoxCallable);
 /// Trait to represent a callable type, e.g. function.
 pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + Sync {
     /// Returns the arity of the function.
-    fn arity(&self) -> usize
-    where
-        Self: Sized;
+    fn arity(&self) -> usize;
     /// Call the function.
-    fn call(&self, interpreter: &Interpreter, arguments: &[Value]) -> Result<Value, RuntimeError>
-    where
-        Self: Sized;
+    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
 }
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.

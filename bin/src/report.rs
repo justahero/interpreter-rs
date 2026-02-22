@@ -1,5 +1,5 @@
 use ariadne::{Color, Fmt, Label, Report, ReportKind};
-use ci_interpreter::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
+use ci_interpreter::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
 use ci_parser::ParserError;
 
 pub type ErrorReport<'r> = ariadne::Report<'r, (String, std::ops::Range<usize>)>;
@@ -59,12 +59,19 @@ impl Reporter for TypeMismatchError {
     }
 }
 
+impl Reporter for CallableError {
+    fn report(&self, filename: &str) -> ErrorReport<'_> {
+        todo!()
+    }
+}
+
 impl Reporter for RuntimeError {
     fn report(&self, filename: &str) -> ErrorReport<'_> {
         // TODO: handle other errors
         match self {
             RuntimeError::BinaryOpMismatch(error) => error.report(filename),
             RuntimeError::TypeMismatch(error) => error.report(filename),
+            // RuntimeError::CallableError(error) => error.report(filename),
             _ => unimplemented!(),
         }
     }

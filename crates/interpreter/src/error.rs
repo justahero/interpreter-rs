@@ -3,6 +3,13 @@ use ci_parser::{BinaryOp, Spanned};
 use crate::{Value, environment::VariableError};
 
 #[derive(Debug, thiserror::Error)]
+pub enum CallableError {
+    /// The callable was not found, but expected
+    #[error("Callable function '{0}' not found.")]
+    NotFound(String),
+}
+
+#[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]
 pub struct TypeMismatchError {
     /// The expected type string,
@@ -39,6 +46,8 @@ impl BinaryOpMismatchError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
+    #[error("{0}")]
+    CallableError(#[from] CallableError),
     #[error("{0}")]
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
