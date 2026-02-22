@@ -7,7 +7,7 @@ use ci_parser::{
 
 use crate::{
     Environment, Value,
-    error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError},
+    error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError},
 };
 
 /// Trait expressions implement to evaluate to a [`Value`].
@@ -142,18 +142,17 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        let value = callee.inner.evaluate(environment.clone())?;
-        let arguments = arguments
-            .iter()
-            .map(|arg| arg.inner.evaluate(environment.clone()))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        if arguments.is_empty() {
-            return Ok(value);
+        // let value = callee.inner.evaluate(environment.clone())?;
+        match environment.borrow().get(&callee.to_string())? {
+            Value::Callable(callable) => {
+                let arguments = arguments
+                    .iter()
+                    .map(|arg| arg.inner.evaluate(environment.clone()))
+                    .collect::<Result<Vec<_>, _>>()?;
+                callable.call(&arguments)
+            }
+            _ => Err(CallableError::NotFound(callee.clone().into()).into()),
         }
-
-        unimplemented!()
-        // Ok(Value::Bool(true))
     }
 }
 

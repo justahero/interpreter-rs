@@ -79,7 +79,6 @@ mod tests {
             .scan()
             .filter(|(token, _)| token.is_error())
             .collect::<Vec<_>>();
-        dbg!(&errors);
         assert!(errors.is_empty());
     }
 

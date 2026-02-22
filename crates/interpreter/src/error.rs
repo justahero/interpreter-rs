@@ -1,6 +1,13 @@
-use ci_parser::{BinaryOp, Spanned};
+use ci_parser::{BinaryOp, Expr, Spanned};
 
 use crate::{Value, environment::VariableError};
+
+#[derive(Debug, thiserror::Error)]
+pub enum CallableError {
+    /// The callable was not found, but expected
+    #[error("Callable function '{}' not found.", _0.value)]
+    NotFound(Spanned<Expr>),
+}
 
 #[derive(Debug, thiserror::Error)]
 #[error("Type mismatch, expected: {}, found: {}", expected, value.type_name())]
@@ -20,7 +27,6 @@ impl TypeMismatchError {
     }
 }
 
-/// TODO: check how to pass `Spanned<Value>` here.
 #[derive(Debug, thiserror::Error)]
 #[error("Binary operation '{}' with incompatible types", op)]
 pub struct BinaryOpMismatchError {
@@ -41,6 +47,8 @@ impl BinaryOpMismatchError {
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
     #[error("{0}")]
+    CallableError(#[from] CallableError),
+    #[error("{0}")]
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
@@ -48,4 +56,7 @@ pub enum RuntimeError {
     VariableError(#[from] VariableError),
     #[error("Unknown error occurred")]
     Unknown,
+    /// Generic error, try to use specific errors.
+    #[error("{0}")]
+    Error(String),
 }
