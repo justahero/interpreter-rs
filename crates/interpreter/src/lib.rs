@@ -4,10 +4,25 @@ mod evaluate;
 mod execute;
 mod interpreter;
 
+use dyn_clone::DynClone;
 pub use environment::Environment;
 pub use error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
+
+dyn_clone::clone_trait_object!(LoxCallable);
+
+/// Trait to represent a callable type, e.g. function.
+pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + Sync {
+    /// Returns the arity of the function.
+    fn arity(&self) -> usize
+    where
+        Self: Sized;
+    /// Call the function.
+    fn call(&self, interpreter: &Interpreter, arguments: &[Value]) -> Result<Value, RuntimeError>
+    where
+        Self: Sized;
+}
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
 ///
@@ -22,6 +37,8 @@ pub enum Value {
     Number(f64),
     /// A string
     String(String),
+    /// A callable function
+    Callable(Box<dyn LoxCallable>),
 }
 
 impl Value {
@@ -31,6 +48,7 @@ impl Value {
             Value::Bool(_) => String::from("bool"),
             Value::Number(_) => String::from("number"),
             Value::String(_) => String::from("string"),
+            Value::Callable(callable) => callable.to_string(),
         }
     }
 
@@ -46,6 +64,7 @@ impl std::fmt::Display for Value {
             Value::Bool(value) => write!(f, "{value}"),
             Value::Number(value) => write!(f, "{value}"),
             Value::String(string) => write!(f, "{string}"),
+            Value::Callable(callable) => write!(f, "{callable}"),
         }
     }
 }
