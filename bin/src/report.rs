@@ -82,6 +82,7 @@ impl Reporter for CallableError {
                     .with_label(label)
                     .finish()
             }
+            _ => unimplemented!(),
         }
     }
 }

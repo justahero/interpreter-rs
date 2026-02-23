@@ -7,6 +7,9 @@ pub enum CallableError {
     /// The callable was not found, but expected
     #[error("Function '{}' not found.", _0.value)]
     NotFound(Spanned<Variable>),
+    /// The provided arguments are different from arity
+    #[error("Function expects {} arguments, {} were given.", _0, _1)]
+    ArityMismatch(usize, usize),
 }
 
 #[derive(Debug, thiserror::Error)]
