@@ -8,10 +8,10 @@ pub struct Clock {}
 
 impl LoxCallable for Clock {
     fn arity(&self) -> usize {
-        todo!()
+        0
     }
 
-    fn call(&self, _arguments: &[crate::Value]) -> Result<crate::Value, crate::RuntimeError> {
+    fn call(&self, _arguments: &[Value]) -> Result<Value, RuntimeError> {
         let current_time = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| RuntimeError::Error(e.to_string()))?;

@@ -7,7 +7,9 @@ mod native;
 
 use dyn_clone::DynClone;
 pub use environment::Environment;
-pub use error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
+pub use error::{
+    BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
+};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
 pub use native::Clock;
