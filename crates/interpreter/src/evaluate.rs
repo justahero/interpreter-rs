@@ -7,7 +7,7 @@ use ci_parser::{
 
 use crate::{
     Environment, Value,
-    error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError},
+    error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError},
 };
 
 /// Trait expressions implement to evaluate to a [`Value`].
@@ -38,7 +38,10 @@ impl Evaluate for Expr {
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
             Expr::Logical(expr) => expr.evaluate(environment),
-            Expr::Variable(variable) => Ok(environment.borrow().get(&variable.to_string())?),
+            Expr::Variable(variable) => environment
+                .borrow()
+                .get(&variable.to_string())
+                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into())),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
@@ -130,7 +133,8 @@ impl Evaluate for AssignmentExpr {
         let value = rhs.inner.evaluate(environment.clone())?;
         environment
             .borrow()
-            .assign(&variable.inner, value.clone())?;
+            .assign(&variable.inner, value.clone())
+            .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into()))?;
         Ok(value)
     }
 }
@@ -142,13 +146,16 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        let _value = callee.inner.evaluate(environment.clone())?;
-        let _arguments = arguments
-            .iter()
-            .map(|arg| arg.inner.evaluate(environment.clone()))
-            .collect::<Result<Vec<_>, _>>();
-
-        unimplemented!()
+        match environment.borrow().get(&callee.to_string()) {
+            Ok(Value::Callable(callable)) => {
+                let arguments = arguments
+                    .iter()
+                    .map(|arg| arg.inner.evaluate(environment.clone()))
+                    .collect::<Result<Vec<_>, _>>()?;
+                callable.call(&arguments)
+            }
+            _ => Err(CallableError::NotFound(callee.clone().into()).into()),
+        }
     }
 }
 
@@ -186,13 +193,12 @@ mod tests {
 
     #[test]
     fn evaluate_binary_expressions() -> anyhow::Result<()> {
-        assert_eq!(evaluate("10 - 11")?, Value::Number(-1.0));
-        assert_eq!(evaluate("1 + 2")?, Value::Number(3.0));
-        assert_eq!(evaluate("4 / 2")?, Value::Number(2.0));
-        assert_eq!(evaluate("5 * 5")?, Value::Number(25.0));
-        assert_eq!(
-            evaluate("\"hello \" + \"world\"")?,
-            Value::string("hello world")
+        assert!(matches!(evaluate("10 - 11")?, Value::Number(-1.0)));
+        assert!(matches!(evaluate("1 + 2")?, Value::Number(3.0)));
+        assert!(matches!(evaluate("4 / 2")?, Value::Number(2.0)));
+        assert!(matches!(evaluate("5 * 5")?, Value::Number(25.0)));
+        assert!(
+            evaluate("\"hello \" + \"world\"")?.is_equal(&Value::String("hello world".to_string()))
         );
         Ok(())
     }

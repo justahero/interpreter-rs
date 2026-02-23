@@ -3,16 +3,29 @@ mod error;
 mod evaluate;
 mod execute;
 mod interpreter;
+mod native;
 
+use dyn_clone::DynClone;
 pub use environment::Environment;
-pub use error::{BinaryOpMismatchError, RuntimeError, TypeMismatchError};
+pub use error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
 pub use execute::Execute;
 pub use interpreter::Interpreter;
+pub use native::Clock;
+
+dyn_clone::clone_trait_object!(LoxCallable);
+
+/// Trait to represent a callable type, e.g. function.
+pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + Sync {
+    /// Returns the arity of the function.
+    fn arity(&self) -> usize;
+    /// Call the function.
+    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
+}
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
 ///
 /// Covers all supported types in Lox.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Value {
     /// A nil / null value.
     Nil,
@@ -22,17 +35,19 @@ pub enum Value {
     Number(f64),
     /// A string
     String(String),
+    /// A callable function
+    Callable(Box<dyn LoxCallable>),
 }
 
 impl Value {
     pub fn type_name(&self) -> String {
-        let s = match self {
-            Value::Nil => "nil",
-            Value::Bool(_) => "bool",
-            Value::Number(_) => "number",
-            Value::String(_) => "string",
-        };
-        s.to_string()
+        match self {
+            Value::Nil => String::from("nil"),
+            Value::Bool(_) => String::from("bool"),
+            Value::Number(_) => String::from("number"),
+            Value::String(_) => String::from("string"),
+            Value::Callable(callable) => callable.to_string(),
+        }
     }
 
     pub fn string(input: &str) -> Self {
@@ -47,6 +62,7 @@ impl std::fmt::Display for Value {
             Value::Bool(value) => write!(f, "{value}"),
             Value::Number(value) => write!(f, "{value}"),
             Value::String(string) => write!(f, "{string}"),
+            Value::Callable(callable) => write!(f, "{callable}"),
         }
     }
 }

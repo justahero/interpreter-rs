@@ -9,7 +9,7 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::Expr;
+use crate::{Expr, Variable};
 
 /// Represents a literal, that cannot be further reduced.
 ///
@@ -72,6 +72,19 @@ where
     .labelled("literal")
 }
 
+/// Parses an identifier as variable if found.
+pub fn ident<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Variable>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    select! {
+        Token::Ident(ident) => Variable::Ident(ident)
+    }
+    .spanned()
+    .labelled("ident")
+}
+
 /// Parses primary expression following this rule:
 ///
 /// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" | IDENTIFIER;
@@ -81,11 +94,7 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     recursive(|p| {
-        let ident = any()
-            .filter(Token::is_ident)
-            .map_with(|t, e| Expr::variable(t.to_string()).with_span(e.span()));
-
-        let primary = literal().or(ident);
+        let primary = literal().or(ident().map(Expr::ident).spanned());
         let parentheses = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
@@ -99,25 +108,16 @@ where
 mod tests {
     use chumsky::Parser;
 
-    use crate::{
-        Expr, ExprResult, Literal,
-        literal::{literal, primary},
-        tests::scan_tokens,
-    };
+    use crate::{Expr, ExprResult, Literal, literal::primary, tests::scan_tokens};
 
     /// Test helper to parser primary expressions.
     fn parse_primary(input: &str) -> ExprResult<'_> {
         primary().parse(scan_tokens(input)).into_result()
     }
 
-    /// Test helper to parser literal from input.
-    fn parse_literal(input: &str) -> ExprResult<'_> {
-        literal().parse(scan_tokens(input)).into_result()
-    }
-
     #[track_caller]
     fn assert_parse_literal(input: &str, literal: Literal) {
-        let result = parse_literal(input);
+        let result = parse_primary(input);
         assert!(result.is_ok());
         let expr = result.expect("Failed to get expr");
         assert_eq!(expr.inner, Expr::Literal(literal));
@@ -130,6 +130,12 @@ mod tests {
         assert_parse_literal("nil", Literal::Nil);
         assert_parse_literal("1.23", Literal::Number(1.23));
         assert_parse_literal("\"hello\"", Literal::String("hello".to_string()));
+    }
+
+    #[test]
+    fn parse_idents() {
+        assert!(parse_primary("test").is_ok());
+        assert!(parse_primary("(test)").is_ok());
     }
 
     #[test]

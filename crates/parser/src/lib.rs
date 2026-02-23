@@ -1,6 +1,5 @@
 mod assignment;
 mod binary;
-mod call;
 mod declaration;
 mod expr;
 mod group;
@@ -17,14 +16,13 @@ use ci_scanner::Token;
 
 pub use assignment::AssignmentExpr;
 pub use binary::{BinaryExpr, BinaryOp};
-pub use call::FnCallExpr;
 pub use expr::{Expr, Variable};
 pub use group::GroupExpr;
 pub use literal::Literal;
 pub use logical::{LogicalExpr, LogicalOp};
 pub use parser::LoxParser;
 pub use statement::{ForLoopStmt, Statement};
-pub use unary::{UnaryExpr, UnaryOp};
+pub use unary::{FnCallExpr, UnaryExpr, UnaryOp};
 
 pub type Span = chumsky::span::SimpleSpan;
 
