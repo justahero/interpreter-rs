@@ -91,6 +91,7 @@ impl Reporter for CallableError {
                     expected,
                 } = error;
                 let reason = self.to_string();
+                let fn_name = callee.value.clone();
                 let span = callee.span.clone();
 
                 let label = Label::new((filename.clone(), span.clone()))
@@ -106,6 +107,10 @@ impl Reporter for CallableError {
                     .with_code(3)
                     .with_message(reason)
                     .with_label(label)
+                    .with_help(format!(
+                        "Check the arguments of function {}",
+                        fn_name.fg(Color::Green)
+                    ))
                     .finish()
             }
         }
