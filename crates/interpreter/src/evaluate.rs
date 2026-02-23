@@ -7,7 +7,10 @@ use ci_parser::{
 
 use crate::{
     Environment, Value,
-    error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError},
+    error::{
+        BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError,
+        TypeMismatchError,
+    },
 };
 
 /// Trait expressions implement to evaluate to a [`Value`].
@@ -148,6 +151,18 @@ impl Evaluate for FnCallExpr {
 
         match environment.borrow().get(&callee.to_string()) {
             Ok(Value::Callable(callable)) => {
+                if callable.arity() != arguments.len() {
+                    return Err(FunctionArgumentsError::new(
+                        callee.clone().into(),
+                        arguments
+                            .iter()
+                            .cloned()
+                            .map(|arg| arg.into())
+                            .collect::<Vec<_>>(),
+                        callable.arity(),
+                    ))?;
+                }
+
                 let arguments = arguments
                     .iter()
                     .map(|arg| arg.inner.evaluate(environment.clone()))
