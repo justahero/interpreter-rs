@@ -146,12 +146,8 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        match environment
-            .borrow()
-            .get(&callee.to_string())
-            .map_err(|_| RuntimeError::UndefinedIdent(callee.clone().into()))?
-        {
-            Value::Callable(callable) => {
+        match environment.borrow().get(&callee.to_string()) {
+            Ok(Value::Callable(callable)) => {
                 let arguments = arguments
                     .iter()
                     .map(|arg| arg.inner.evaluate(environment.clone()))

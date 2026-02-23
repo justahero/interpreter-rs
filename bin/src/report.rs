@@ -65,10 +65,14 @@ impl Reporter for CallableError {
 
         match self {
             CallableError::NotFound(expr) => {
+                let fn_name = expr.value.to_string();
                 let reason = self.to_string();
                 let span = expr.span.clone();
                 let label = Label::new((filename.clone(), span.clone()))
-                    .with_message(reason.clone())
+                    .with_message(format!(
+                        "Function {} not defined",
+                        fn_name.clone().fg(Color::Blue)
+                    ))
                     .with_color(Color::Red);
 
                 Report::build(ReportKind::Error, (filename.clone(), span.clone()))

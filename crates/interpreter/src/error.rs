@@ -5,7 +5,7 @@ use crate::Value;
 #[derive(Debug, thiserror::Error)]
 pub enum CallableError {
     /// The callable was not found, but expected
-    #[error("Callable function '{}' not found.", _0.value)]
+    #[error("Function '{}' not found.", _0.value)]
     NotFound(Spanned<Variable>),
 }
 
