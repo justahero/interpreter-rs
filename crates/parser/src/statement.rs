@@ -2,6 +2,7 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
+use crate::literal::ident;
 use crate::parser::program_parser;
 use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 
@@ -55,6 +56,12 @@ pub enum Statement {
     While(Spanned<Expr>, Box<Spanned<Self>>),
     /// For loop statement
     For(Box<ForLoopStmt>),
+    /// A function declaration
+    FunDeclaration(
+        Spanned<Variable>,
+        Vec<Spanned<Variable>>,
+        Box<Spanned<Statement>>,
+    ),
 }
 
 impl Statement {
@@ -134,6 +141,7 @@ where
         let mut for_stmt = Recursive::declare();
         let mut if_stmt = Recursive::declare();
         let mut while_stmt = Recursive::declare();
+        let mut fun_decl = Recursive::declare();
 
         // TODO: re-evaluate, the declarations and `statement` rule seem a little off, clean up.
         stmt.define({
@@ -151,7 +159,7 @@ where
                 .or(if_stmt.clone())
                 .or(print_stmt())
                 .or(while_stmt.clone())
-                .or(block);
+                .or(block.clone());
 
             // for loop statement
             for_stmt.define({
@@ -197,8 +205,24 @@ where
                     .labelled("while")
             });
 
+            fun_decl.define({
+                let parameters = ident()
+                    .separated_by(just(Token::Comma))
+                    .collect::<Vec<_>>()
+                    .labelled("parameters");
+
+                just(Token::FunKw)
+                    .ignore_then(ident())
+                    .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
+                    .then(block.clone())
+                    .map_with(|((ident, statements), block), e| {
+                        Statement::FunDeclaration(ident, statements, Box::new(block))
+                            .with_span(e.span())
+                    })
+            });
+
             // declaration rule
-            var_declaration().or(statement)
+            statement.or(var_declaration()).or(fun_decl)
         });
 
         stmt
@@ -225,6 +249,7 @@ mod tests {
     #[test]
     fn parses_print_statement() {
         assert!(parse_stmt("print \"hello world\";").is_ok());
+        assert!(parse_stmt("print 1;").is_ok());
     }
 
     #[test]
@@ -288,5 +313,16 @@ mod tests {
         assert!(parse_stmt(r#"for (var i = 0; i < 10; i = i + 1) print i;"#).is_ok());
         assert!(parse_stmt(r#"for (i = 0; i < 10; i = i + 1) { print i; }"#).is_ok());
         assert!(parse_stmt(r#"for (i = 0 ;; ) { print "hello"; }"#).is_ok());
+    }
+    #[test]
+    fn parses_function_declaration() {
+        assert!(parse_stmt("fun hello() { print 1; }").is_ok());
+        assert!(parse_stmt("fun test(a, b) { a + b; }").is_ok());
+    }
+
+    #[test]
+    fn parses_invalid_fun_declarations() {
+        assert!(parse_stmt("fun test(a, b) print a;").is_err());
+        assert!(parse_stmt("fun test { print a; }").is_err());
     }
 }
