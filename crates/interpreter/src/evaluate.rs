@@ -103,6 +103,8 @@ impl Evaluate for BinaryExpr {
             (BinaryOp::Mul, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
             (BinaryOp::Greater, Value::Number(l), Value::Number(r)) => Value::Bool(l > r),
             (BinaryOp::GreaterEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l >= r),
+            (BinaryOp::EqualEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l == r),
+            (BinaryOp::BangEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l != r),
             (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),
             (BinaryOp::LessEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l <= r),
             _ => {
@@ -216,5 +218,13 @@ mod tests {
             evaluate("\"hello \" + \"world\"")?.is_equal(&Value::String("hello world".to_string()))
         );
         Ok(())
+    }
+
+    #[test]
+    fn evaluate_comparisons() {
+        assert!(matches!(evaluate("1 == 2"), Ok(Value::Bool(false))));
+        assert!(matches!(evaluate("1 != 2"), Ok(Value::Bool(true))));
+        assert!(matches!(evaluate("42 == 42"), Ok(Value::Bool(true))));
+        assert!(matches!(evaluate("42 != 42"), Ok(Value::Bool(false))));
     }
 }
