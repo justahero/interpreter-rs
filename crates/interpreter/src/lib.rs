@@ -2,6 +2,7 @@ mod environment;
 mod error;
 mod evaluate;
 mod execute;
+mod function;
 mod interpreter;
 mod native;
 
@@ -13,6 +14,7 @@ pub use error::{
     BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
 };
 pub use execute::Execute;
+pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
 
@@ -56,6 +58,10 @@ impl Value {
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
         }
+    }
+
+    pub fn callable(function: Box<dyn LoxCallable>) -> Self {
+        Self::Callable(function)
     }
 
     pub fn string(input: &str) -> Self {

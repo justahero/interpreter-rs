@@ -5,7 +5,7 @@ use ci_scanner::Token;
 use crate::parser::program_parser;
 use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ForLoopStmt {
     /// Variable initializer
     pub init: Spanned<Statement>,
@@ -33,7 +33,7 @@ impl ForLoopStmt {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
