@@ -5,6 +5,8 @@ mod execute;
 mod interpreter;
 mod native;
 
+use std::{cell::RefCell, rc::Rc};
+
 use dyn_clone::DynClone;
 pub use environment::Environment;
 pub use error::{
@@ -21,7 +23,11 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + S
     /// Returns the arity of the function.
     fn arity(&self) -> usize;
     /// Call the function.
-    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
+    fn call(
+        &self,
+        arguments: &[Value],
+        environment: Rc<RefCell<Environment>>,
+    ) -> Result<Value, RuntimeError>;
 }
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
