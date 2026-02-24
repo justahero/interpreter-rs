@@ -11,7 +11,10 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::{Expr, UnaryOp, unary::unary_expr};
+use crate::{
+    Expr, UnaryOp,
+    literal::{ident, primary},
+};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinaryOp {
@@ -58,6 +61,8 @@ impl std::fmt::Display for BinaryOp {
     }
 }
 
+const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
+
 /// Combines all possible binary expression parsers with precedence.
 ///
 /// The top level grammar rule presented is `equality`.
@@ -75,15 +80,38 @@ pub fn equality<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
+    let mut call = Recursive::declare();
+
     recursive(|p| {
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
 
-        let unary = parenthesized.or(unary_expr());
+        // let unary = parenthesized.or(unary_expr());
+        call.define({
+            let arguments = p
+                .clone()
+                .separated_by(just(Token::Comma))
+                .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                .collect::<Vec<_>>()
+                .labelled("function args");
 
-        unary.pratt((
+            let call = ident()
+                .then(
+                    arguments
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map_with(|(callee, arguments), e| {
+                    Expr::call(callee, arguments).with_span(e.span())
+                })
+                .labelled("function call");
+
+            call.or(primary())
+        });
+
+        (parenthesized.or(call)).pratt((
             // unary operators
             prefix(11, just(Token::Bang), |_, r, e| {
                 Expr::unary(UnaryOp::Bang, r).with_span(e.span())
