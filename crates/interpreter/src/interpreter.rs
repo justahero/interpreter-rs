@@ -91,4 +91,14 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_custom_function() {
+        let source = r#"
+            fun print_hello() {
+                print "hello";
+            }
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }

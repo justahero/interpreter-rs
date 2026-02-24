@@ -8,6 +8,7 @@ use crate::{
     unary::FnCallExpr,
 };
 
+/// Refactor a single Identifier.
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Variable {
     Ident(String),

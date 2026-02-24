@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
-use ci_parser::{ForLoopStmt, Statement};
+use ci_parser::{ForLoopStmt, Spanned, Statement};
 
-use crate::{Environment, RuntimeError, evaluate::Evaluate};
+use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction};
 
 /// Trait to execute statements.
 pub trait Execute {
@@ -64,6 +64,19 @@ impl Execute for Statement {
                         increment.inner.evaluate(environment.clone())?;
                     }
                 }
+            }
+            Statement::FunDeclaration(ident, parameters, block) => {
+                let name = Spanned::new(ident.to_string(), ident.span.into());
+                let parameters = parameters
+                    .iter()
+                    .map(|param| param.clone().into())
+                    .collect::<Vec<_>>();
+                let block = block.as_ref().clone().into();
+
+                let function = Box::new(LoxFunction::new(name, parameters, block));
+                environment
+                    .borrow_mut()
+                    .define(ident.inner.to_string(), Some(Value::callable(function)));
             }
         }
         Ok(())
