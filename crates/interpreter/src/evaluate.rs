@@ -169,7 +169,11 @@ impl Evaluate for FnCallExpr {
                     .iter()
                     .map(|arg| arg.inner.evaluate(environment.clone()))
                     .collect::<Result<Vec<_>, _>>()?;
-                callable.call(&arguments, environment.clone())
+
+                match callable.call(&arguments, environment.clone()) {
+                    Err(RuntimeError::ReturnValue(value)) => Ok(value),
+                    x => x,
+                }
             }
             _ => Err(CallableError::NotFound(callee.clone().into()).into()),
         }

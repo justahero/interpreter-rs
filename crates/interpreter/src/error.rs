@@ -70,6 +70,8 @@ impl BinaryOpMismatchError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
+    #[error("This is not an error")]
+    ReturnValue(Value),
     #[error("{0}")]
     CallableError(#[from] CallableError),
     #[error("{0}")]

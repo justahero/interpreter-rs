@@ -45,8 +45,7 @@ impl LoxCallable for LoxFunction {
             environment.define(param.value.to_string(), Some(arg.clone()));
         }
 
-        self.block.execute(Rc::new(RefCell::new(environment)))?;
-        Ok(Value::Nil)
+        self.block.execute(Rc::new(RefCell::new(environment)))
     }
 }
 

@@ -18,8 +18,10 @@ impl Execute for Statement {
                 println!("{}", expr.inner.evaluate(environment)?);
             }
             Statement::Return(expr) => {
+                // Using the same mechanism as implemented in Crafting Interpreters, the `Err` type
+                // wraps the return type and is hopefully caught inside a function call.
                 if let Some(expr) = expr {
-                    return expr.inner.evaluate(environment);
+                    return Err(RuntimeError::ReturnValue(expr.inner.evaluate(environment)?));
                 }
             }
             Statement::Expression(expr) => {
