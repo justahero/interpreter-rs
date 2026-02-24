@@ -1,7 +1,7 @@
 use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
 use ci_scanner::Token;
 
-use crate::{Expr, Variable, binary::equality, literal::ident, logical::logical};
+use crate::{Expr, Variable, binary::equality, literal::ident};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AssignmentExpr {
@@ -35,7 +35,7 @@ where
         .then(just(Token::Equal).ignore_then(equality()))
         .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
 
-    assignment.or(logical())
+    assignment.or(equality())
 }
 
 #[cfg(test)]

@@ -133,6 +133,42 @@ impl std::fmt::Display for FnCallExpr {
     }
 }
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum LogicalOp {
+    /// Marks logical and operator.
+    And,
+    /// Marks logical or operator.
+    Or,
+}
+
+impl std::fmt::Display for LogicalOp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LogicalOp::And => write!(f, "and"),
+            LogicalOp::Or => write!(f, "or"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LogicalExpr {
+    pub lhs: Spanned<Expr>,
+    pub op: LogicalOp,
+    pub rhs: Spanned<Expr>,
+}
+
+impl LogicalExpr {
+    pub fn new(lhs: Spanned<Expr>, op: LogicalOp, rhs: Spanned<Expr>) -> Self {
+        Self { lhs, op, rhs }
+    }
+}
+
+impl std::fmt::Display for LogicalExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {} {}", self.lhs.inner, self.op, self.rhs.inner)
+    }
+}
+
 const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 
 /// Combines all possible binary expression parsers with precedence.
@@ -140,13 +176,18 @@ const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 /// The top level grammar rule presented is `equality`.
 /// The following binary / unary grammar rules are covered:
 ///
+/// logic_or       → logic_and ( "or" logic_and )* ;
+/// logic_and      → equality ( "and" equality )* ;
 /// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 /// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 /// term           → factor ( ( "-" | "+" ) factor )* ;
 /// factor         → unary ( ( "/" | "*" ) )* unary ;
 /// unary          → ( "!" | "-" ) unary ;
 /// call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
+///
 /// arguments      → expression ( "," expression )* ;
+///
+/// TODO: find better parser name
 pub fn equality<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
@@ -224,6 +265,13 @@ where
             }),
             infix(left(7), just(Token::LessEqual), |l, _, r, e| {
                 Expr::binary(l, BinaryOp::LessEqual, r).with_span(e.span())
+            }),
+            // Logical operators
+            infix(left(6), just(Token::AndKw), |l, _, r, e| {
+                Expr::logical(l, LogicalOp::And, r).with_span(e.span())
+            }),
+            infix(left(5), just(Token::OrKw), |l, _, r, e| {
+                Expr::logical(l, LogicalOp::Or, r).with_span(e.span())
             }),
         ))
     })
@@ -333,5 +381,11 @@ mod tests {
         assert!(parse("hello(-bar(!1))").is_ok());
         assert!(parse("hello(wolrd(1, 2), true)").is_ok());
         assert!(parse("hello(1 + 2)").is_ok());
+    }
+
+    #[test]
+    fn parses_logical_operators() {
+        assert!(parse("true and false").is_ok());
+        assert!(parse("(1 + 2) or (3 * 4)").is_ok());
     }
 }
