@@ -103,7 +103,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn interpret_function_with_return() {
         let source = r#"
             fun count(n) {

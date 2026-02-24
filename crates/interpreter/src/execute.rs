@@ -7,15 +7,20 @@ use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxF
 /// Trait to execute statements.
 pub trait Execute {
     /// Executes a statemnt, does not produce a value.
-    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<(), RuntimeError>;
+    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
 }
 
 impl Execute for Statement {
-    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<(), RuntimeError> {
+    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Statement::Dummy => {}
             Statement::Print(expr) => {
                 println!("{}", expr.inner.evaluate(environment)?);
+            }
+            Statement::Return(expr) => {
+                if let Some(expr) = expr {
+                    return expr.inner.evaluate(environment);
+                }
             }
             Statement::Expression(expr) => {
                 expr.inner.evaluate(environment)?;
@@ -30,7 +35,7 @@ impl Execute for Statement {
             Statement::Block(statements) => {
                 let environment = Rc::new(RefCell::new(Environment::local(environment.clone())));
                 for statement in statements {
-                    statement.inner.execute(environment.clone())?
+                    statement.inner.execute(environment.clone())?;
                 }
             }
             Statement::If(conditional, then_, else_) => {
@@ -79,6 +84,6 @@ impl Execute for Statement {
                     .define(ident.inner.to_string(), Some(Value::callable(function)));
             }
         }
-        Ok(())
+        Ok(Value::Nil)
     }
 }

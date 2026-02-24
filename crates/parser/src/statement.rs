@@ -40,6 +40,8 @@ pub enum Statement {
     Dummy,
     /// A print statement, e.g. `print "Hello";`
     Print(Spanned<Expr>),
+    /// A return statement, e.g. `return 1;`
+    Return(Option<Spanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(Spanned<Expr>),
     /// A variable declaration.
@@ -117,6 +119,20 @@ where
         .labelled("print")
 }
 
+/// Parses a return statement, e.g. `return "test";`
+///
+/// Grammar rule: `returnStmt → "return" expression? ";" ;`
+pub fn return_stmt<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    just(Token::ReturnKw)
+        .ignore_then(expression().or_not())
+        .then_ignore(just(Token::Semicolon))
+        .map_with(|expr, e| Statement::Return(expr).with_span(e.span()))
+}
+
 /// Parses a statement.
 ///
 /// Grammar rule:
@@ -158,6 +174,7 @@ where
                 .or(for_stmt.clone())
                 .or(if_stmt.clone())
                 .or(print_stmt())
+                .or(return_stmt())
                 .or(while_stmt.clone())
                 .or(block.clone());
 
@@ -324,5 +341,12 @@ mod tests {
     fn parses_invalid_fun_declarations() {
         assert!(parse_stmt("fun test(a, b) print a;").is_err());
         assert!(parse_stmt("fun test { print a; }").is_err());
+    }
+
+    #[test]
+    fn parses_return_statements() {
+        assert!(parse_stmt("return;").is_ok());
+        assert!(parse_stmt("return true;").is_ok());
+        assert!(parse_stmt("return (1 + 2);").is_ok());
     }
 }
