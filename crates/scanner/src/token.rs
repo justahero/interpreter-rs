@@ -95,7 +95,7 @@ pub enum Token {
     Number(f64),
     #[regex(r#""([^"\\\x00-\x1F]|\\(["\\bnfrt/]|u[a-fA-F0-9]{4}))*""#, |lex| lex.slice().replace("\"", "").to_owned())]
     String(String),
-    #[regex(r"[[:alpha:]][[:alnum:]]*", |lex| lex.slice().to_owned())]
+    #[regex(r"[[:alpha:]][[:alnum:]_]*", |lex| lex.slice().to_owned())]
     Ident(String),
 
     /// Indicates an issue with syntax during scanning
