@@ -1,6 +1,14 @@
 #![allow(dead_code)]
 
-use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    pratt::{infix, left},
+    prelude::*,
+    span::SimpleSpan,
+};
 use ci_scanner::Token;
 
 use crate::{Expr, unary::unary_expr};
@@ -75,48 +83,42 @@ where
 
         let unary = parenthesized.or(unary_expr());
 
-        let op = just(Token::Star)
-            .to(BinaryOp::Mul)
-            .or(just(Token::Slash).to(BinaryOp::Div));
-        let factor = unary
-            .clone()
-            .foldl_with(op.then(unary).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("factor");
-
-        let op = just(Token::Plus)
-            .to(BinaryOp::Add)
-            .or(just(Token::Minus).to(BinaryOp::Subtract));
-        let term = factor
-            .clone()
-            .foldl_with(op.then(factor).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("term");
-
-        let op = just(Token::BangEqual)
-            .to(BinaryOp::BangEqual)
-            .or(just(Token::EqualEqual).to(BinaryOp::EqualEqual));
-        let equality = term
-            .clone()
-            .foldl_with(op.then(term).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("equality");
-
-        // handle comparison operators
-        let op = just(Token::Greater)
-            .to(BinaryOp::Greater)
-            .or(just(Token::GreaterEqual).to(BinaryOp::GreaterEqual))
-            .or(just(Token::Less).to(BinaryOp::Less))
-            .or(just(Token::LessEqual).to(BinaryOp::LessEqual));
-        equality
-            .clone()
-            .foldl_with(op.then(equality).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("comparison")
+        unary.pratt((
+            // multiplication
+            infix(left(3), just(Token::Star), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Mul, r).with_span(e.span())
+            }),
+            infix(left(3), just(Token::Slash), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Div, r).with_span(e.span())
+            }),
+            // addition
+            infix(left(9), just(Token::Plus), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Add, r).with_span(e.span())
+            }),
+            infix(left(9), just(Token::Minus), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Subtract, r).with_span(e.span())
+            }),
+            // equality
+            infix(left(8), just(Token::BangEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::BangEqual, r).with_span(e.span())
+            }),
+            infix(left(8), just(Token::EqualEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::EqualEqual, r).with_span(e.span())
+            }),
+            // comparison
+            infix(left(7), just(Token::Greater), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Greater, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::GreaterEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::GreaterEqual, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::Less), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Less, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::LessEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::LessEqual, r).with_span(e.span())
+            }),
+        ))
     })
 }
 
