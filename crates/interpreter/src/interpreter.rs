@@ -111,7 +111,7 @@ mod tests {
                     n = n + 1;
                 }
             }
-            count(1);
+            count(0 + 1);
         "#;
         assert!(interpret(source).is_ok());
     }

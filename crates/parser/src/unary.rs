@@ -190,8 +190,10 @@ mod tests {
     #[test]
     fn parses_function_calls() {
         assert!(parse_unary("hello()").is_ok());
-        assert!(parse_unary("test(-1)").is_ok());
+        assert!(parse_unary("hello(-1)").is_ok());
+        assert!(parse_unary("hello(!true)").is_ok());
         assert!(parse_unary("hello(-bar(!1))").is_ok());
         assert!(parse_unary("hello(wolrd(1, 2), true)").is_ok());
+        assert!(parse_unary("hello(1 + 2)").is_ok());
     }
 }
