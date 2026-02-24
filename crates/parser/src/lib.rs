@@ -30,7 +30,7 @@ pub type ExprResult<'tokens> = Result<chumsky::span::Spanned<Expr>, Vec<Rich<'to
 pub type StmtResult<'tokens> = Result<chumsky::span::Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
 
 /// Type alias to group type with span.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Spanned<T> {
     pub value: T,
     pub span: std::ops::Range<usize>,
