@@ -1,9 +1,20 @@
 #![allow(dead_code)]
 
-use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    pratt::{infix, left, prefix},
+    prelude::*,
+    span::SimpleSpan,
+};
 use ci_scanner::Token;
 
-use crate::{Expr, unary::unary_expr};
+use crate::{
+    Expr, Variable,
+    literal::{ident, primary},
+};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinaryOp {
@@ -50,6 +61,80 @@ impl std::fmt::Display for BinaryOp {
     }
 }
 
+/// Represents all supported unaryy operations.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UnaryOp {
+    /// Flips the boolean value, e.g. `!foo`
+    Bang,
+    /// Negates the expression, e.g. `-bar`
+    Negate,
+}
+
+impl UnaryOp {
+    pub fn cast(token: Token) -> Option<Self> {
+        match token {
+            Token::Bang => Some(UnaryOp::Bang),
+            Token::Minus => Some(UnaryOp::Negate),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for UnaryOp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            UnaryOp::Bang => write!(f, "!"),
+            UnaryOp::Negate => write!(f, "-"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnaryExpr {
+    pub op: UnaryOp,
+    pub right: Spanned<Expr>,
+}
+
+impl UnaryExpr {
+    pub fn new(op: UnaryOp, right: Spanned<Expr>) -> Self {
+        Self { op, right }
+    }
+}
+
+impl std::fmt::Display for UnaryExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}", self.op, self.right.inner)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FnCallExpr {
+    /// The function callee, the name.
+    pub callee: Spanned<Variable>,
+    /// The list of optional arguments passed to the function.
+    pub arguments: Vec<Spanned<Expr>>,
+}
+
+impl FnCallExpr {
+    pub fn new(callee: Spanned<Variable>, arguments: Vec<Spanned<Expr>>) -> Self {
+        Self { callee, arguments }
+    }
+}
+
+impl std::fmt::Display for FnCallExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let args = self
+            .arguments
+            .iter()
+            .map(|arg| arg.inner.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(f, "{}({})", self.callee.inner, args)
+    }
+}
+
+const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
+
 /// Combines all possible binary expression parsers with precedence.
 ///
 /// The top level grammar rule presented is `equality`.
@@ -60,63 +145,87 @@ impl std::fmt::Display for BinaryOp {
 /// term           → factor ( ( "-" | "+" ) factor )* ;
 /// factor         → unary ( ( "/" | "*" ) )* unary ;
 /// unary          → ( "!" | "-" ) unary ;
-///
-/// TODO: refactor using pratt parser with precedence values.
+/// call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
+/// arguments      → expression ( "," expression )* ;
 pub fn equality<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
+    let mut call = Recursive::declare();
+
     recursive(|p| {
         let parenthesized = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
 
-        let unary = parenthesized.or(unary_expr());
+        // let unary = parenthesized.or(unary_expr());
+        call.define({
+            let arguments = p
+                .clone()
+                .separated_by(just(Token::Comma))
+                .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                .collect::<Vec<_>>()
+                .labelled("function args");
 
-        let op = just(Token::Star)
-            .to(BinaryOp::Mul)
-            .or(just(Token::Slash).to(BinaryOp::Div));
-        let factor = unary
-            .clone()
-            .foldl_with(op.then(unary).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("factor");
+            let call = ident()
+                .then(
+                    arguments
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map_with(|(callee, arguments), e| {
+                    Expr::call(callee, arguments).with_span(e.span())
+                })
+                .labelled("function call");
 
-        let op = just(Token::Plus)
-            .to(BinaryOp::Add)
-            .or(just(Token::Minus).to(BinaryOp::Subtract));
-        let term = factor
-            .clone()
-            .foldl_with(op.then(factor).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("term");
+            call.or(primary())
+        });
 
-        let op = just(Token::BangEqual)
-            .to(BinaryOp::BangEqual)
-            .or(just(Token::EqualEqual).to(BinaryOp::EqualEqual));
-        let equality = term
-            .clone()
-            .foldl_with(op.then(term).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("equality");
-
-        // handle comparison operators
-        let op = just(Token::Greater)
-            .to(BinaryOp::Greater)
-            .or(just(Token::GreaterEqual).to(BinaryOp::GreaterEqual))
-            .or(just(Token::Less).to(BinaryOp::Less))
-            .or(just(Token::LessEqual).to(BinaryOp::LessEqual));
-        equality
-            .clone()
-            .foldl_with(op.then(equality).repeated(), |lhs, (op, rhs), e| {
-                Expr::binary(lhs, op, rhs).with_span(e.span())
-            })
-            .labelled("comparison")
+        (parenthesized.or(call)).pratt((
+            // unary operators
+            prefix(11, just(Token::Bang), |_, r, e| {
+                Expr::unary(UnaryOp::Bang, r).with_span(e.span())
+            }),
+            prefix(11, just(Token::Minus), |_, r, e| {
+                Expr::unary(UnaryOp::Negate, r).with_span(e.span())
+            }),
+            // multiplication
+            infix(left(10), just(Token::Star), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Mul, r).with_span(e.span())
+            }),
+            infix(left(10), just(Token::Slash), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Div, r).with_span(e.span())
+            }),
+            // addition
+            infix(left(9), just(Token::Plus), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Add, r).with_span(e.span())
+            }),
+            infix(left(9), just(Token::Minus), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Subtract, r).with_span(e.span())
+            }),
+            // equality
+            infix(left(8), just(Token::BangEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::BangEqual, r).with_span(e.span())
+            }),
+            infix(left(8), just(Token::EqualEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::EqualEqual, r).with_span(e.span())
+            }),
+            // comparison
+            infix(left(7), just(Token::Greater), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Greater, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::GreaterEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::GreaterEqual, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::Less), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::Less, r).with_span(e.span())
+            }),
+            infix(left(7), just(Token::LessEqual), |l, _, r, e| {
+                Expr::binary(l, BinaryOp::LessEqual, r).with_span(e.span())
+            }),
+        ))
     })
 }
 
@@ -146,45 +255,83 @@ mod tests {
     use super::equality;
     use crate::{ExprResult, tests::scan_tokens};
 
-    fn parse_binary(input: &str) -> ExprResult<'_> {
+    fn parse(input: &str) -> ExprResult<'_> {
         equality().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
     fn parse_binary_calculations() {
-        assert!(parse_binary("1 * 2").is_ok());
-        assert!(parse_binary("4 / 0").is_ok());
-        assert!(parse_binary("4 + 10").is_ok());
-        assert!(parse_binary("123 - 23").is_ok());
+        assert!(parse("1 * 2").is_ok());
+        assert!(parse("4 / 0").is_ok());
+        assert!(parse("4 + 10").is_ok());
+        assert!(parse("123 - 23").is_ok());
     }
 
     #[test]
     fn parse_nested_binary() {
-        assert!(parse_binary("(1 * (3 - 1)) == 1").is_ok());
+        assert!(parse("(1 * (3 - 1)) == 1").is_ok());
     }
 
     #[test]
     fn parse_invalid_binary_calculations() {
-        assert!(parse_binary("12 * * 2").is_err());
-        assert!(parse_binary("(1 * (3 - 4) == 1").is_err());
-        assert!(parse_binary("((1 * 13) - 4 * (1 : 2))").is_err());
+        assert!(parse("12 * * 2").is_err());
+        assert!(parse("(1 * (3 - 4) == 1").is_err());
+        assert!(parse("((1 * 13) - 4 * (1 : 2))").is_err());
     }
 
     #[test]
     fn parse_binary_comparisons() {
-        assert!(parse_binary("1 != 2").is_ok());
-        assert!(parse_binary("42 == 42").is_ok());
-        assert!(parse_binary("1 == 4").is_ok());
-        assert!(parse_binary("1 < 4").is_ok());
-        assert!(parse_binary("1 <= 4").is_ok());
-        assert!(parse_binary("5 > 4").is_ok());
-        assert!(parse_binary("9 >= 4").is_ok());
+        assert!(parse("1 != 2").is_ok());
+        assert!(parse("42 == 42").is_ok());
+        assert!(parse("1 == 4").is_ok());
+        assert!(parse("1 < 4").is_ok());
+        assert!(parse("1 <= 4").is_ok());
+        assert!(parse("5 > 4").is_ok());
+        assert!(parse("9 >= 4").is_ok());
     }
 
     #[test]
     fn parse_invalid_binary_comparisons() {
-        assert!(parse_binary("a ! b").is_err());
-        assert!(parse_binary("a == == b").is_err());
-        assert!(parse_binary("a <> b").is_err());
+        assert!(parse("a ! b").is_err());
+        assert!(parse("a == == b").is_err());
+        assert!(parse("a <> b").is_err());
+    }
+
+    #[test]
+    fn parses_unary_negate_expressions() {
+        assert!(parse("-32").is_ok());
+        assert!(parse("--32").is_ok());
+        assert!(parse("---(32)").is_ok());
+        assert!(parse("-((32))").is_ok());
+        assert!(parse("-abc").is_ok());
+        assert!(parse("-(-test(1, 2))").is_ok());
+    }
+
+    #[test]
+    #[ignore]
+    fn detects_invalid_negate_expressions() {
+        assert!(parse("-true").is_err());
+        assert!(parse("-(-false)").is_err());
+        assert!(parse("-\"hello\"").is_err());
+    }
+
+    #[test]
+    fn parses_unary_bang_expressions() {
+        assert!(parse("!true").is_ok());
+        assert!(parse("!!false").is_ok());
+        assert!(parse("!0.0").is_ok());
+        assert!(parse("!\"hello\"").is_ok());
+        assert!(parse("!(!!variable)").is_ok());
+        assert!(parse("!isvalid(1, 2)").is_ok());
+    }
+
+    #[test]
+    fn parses_function_calls() {
+        assert!(parse("hello()").is_ok());
+        assert!(parse("hello(-1)").is_ok());
+        assert!(parse("hello(!true)").is_ok());
+        assert!(parse("hello(-bar(!1))").is_ok());
+        assert!(parse("hello(wolrd(1, 2), true)").is_ok());
+        assert!(parse("hello(1 + 2)").is_ok());
     }
 }

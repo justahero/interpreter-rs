@@ -1,11 +1,10 @@
 use chumsky::span::Spanned;
 
 use crate::{
-    BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp,
+    BinaryExpr, BinaryOp, FnCallExpr, Literal, ParserError, UnaryExpr, UnaryOp,
     assignment::AssignmentExpr,
     group::GroupExpr,
     logical::{LogicalExpr, LogicalOp},
-    unary::FnCallExpr,
 };
 
 /// Refactor a single Identifier.
