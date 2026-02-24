@@ -155,73 +155,73 @@ mod tests {
     use super::equality;
     use crate::{ExprResult, tests::scan_tokens};
 
-    fn parse_binary(input: &str) -> ExprResult<'_> {
+    fn parse(input: &str) -> ExprResult<'_> {
         equality().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
     fn parse_binary_calculations() {
-        assert!(parse_binary("1 * 2").is_ok());
-        assert!(parse_binary("4 / 0").is_ok());
-        assert!(parse_binary("4 + 10").is_ok());
-        assert!(parse_binary("123 - 23").is_ok());
+        assert!(parse("1 * 2").is_ok());
+        assert!(parse("4 / 0").is_ok());
+        assert!(parse("4 + 10").is_ok());
+        assert!(parse("123 - 23").is_ok());
     }
 
     #[test]
     fn parse_nested_binary() {
-        assert!(parse_binary("(1 * (3 - 1)) == 1").is_ok());
+        assert!(parse("(1 * (3 - 1)) == 1").is_ok());
     }
 
     #[test]
     fn parse_invalid_binary_calculations() {
-        assert!(parse_binary("12 * * 2").is_err());
-        assert!(parse_binary("(1 * (3 - 4) == 1").is_err());
-        assert!(parse_binary("((1 * 13) - 4 * (1 : 2))").is_err());
+        assert!(parse("12 * * 2").is_err());
+        assert!(parse("(1 * (3 - 4) == 1").is_err());
+        assert!(parse("((1 * 13) - 4 * (1 : 2))").is_err());
     }
 
     #[test]
     fn parse_binary_comparisons() {
-        assert!(parse_binary("1 != 2").is_ok());
-        assert!(parse_binary("42 == 42").is_ok());
-        assert!(parse_binary("1 == 4").is_ok());
-        assert!(parse_binary("1 < 4").is_ok());
-        assert!(parse_binary("1 <= 4").is_ok());
-        assert!(parse_binary("5 > 4").is_ok());
-        assert!(parse_binary("9 >= 4").is_ok());
+        assert!(parse("1 != 2").is_ok());
+        assert!(parse("42 == 42").is_ok());
+        assert!(parse("1 == 4").is_ok());
+        assert!(parse("1 < 4").is_ok());
+        assert!(parse("1 <= 4").is_ok());
+        assert!(parse("5 > 4").is_ok());
+        assert!(parse("9 >= 4").is_ok());
     }
 
     #[test]
     fn parse_invalid_binary_comparisons() {
-        assert!(parse_binary("a ! b").is_err());
-        assert!(parse_binary("a == == b").is_err());
-        assert!(parse_binary("a <> b").is_err());
+        assert!(parse("a ! b").is_err());
+        assert!(parse("a == == b").is_err());
+        assert!(parse("a <> b").is_err());
     }
 
     #[test]
     fn parses_unary_negate_expressions() {
-        assert!(parse_binary("-32").is_ok());
-        assert!(parse_binary("--32").is_ok());
-        assert!(parse_binary("---(32)").is_ok());
-        assert!(parse_binary("-((32))").is_ok());
-        assert!(parse_binary("-abc").is_ok());
-        assert!(parse_binary("-(-test(1, 2))").is_ok());
+        assert!(parse("-32").is_ok());
+        assert!(parse("--32").is_ok());
+        assert!(parse("---(32)").is_ok());
+        assert!(parse("-((32))").is_ok());
+        assert!(parse("-abc").is_ok());
+        assert!(parse("-(-test(1, 2))").is_ok());
     }
 
     #[test]
     #[ignore]
     fn detects_invalid_negate_expressions() {
-        assert!(parse_binary("-true").is_err());
-        assert!(parse_binary("-(-false)").is_err());
-        assert!(parse_binary("-\"hello\"").is_err());
+        assert!(parse("-true").is_err());
+        assert!(parse("-(-false)").is_err());
+        assert!(parse("-\"hello\"").is_err());
     }
 
     #[test]
     fn parses_unary_bang_expressions() {
-        assert!(parse_binary("!true").is_ok());
-        assert!(parse_binary("!!false").is_ok());
-        assert!(parse_binary("!0.0").is_ok());
-        assert!(parse_binary("!\"hello\"").is_ok());
-        assert!(parse_binary("!(!!variable)").is_ok());
-        assert!(parse_binary("!isvalid(1, 2)").is_ok());
+        assert!(parse("!true").is_ok());
+        assert!(parse("!!false").is_ok());
+        assert!(parse("!0.0").is_ok());
+        assert!(parse("!\"hello\"").is_ok());
+        assert!(parse("!(!!variable)").is_ok());
+        assert!(parse("!isvalid(1, 2)").is_ok());
     }
 }
