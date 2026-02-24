@@ -91,37 +91,9 @@ pub fn unary_expr<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let mut negate = Recursive::declare();
-    let mut bang = Recursive::declare();
     let mut call = Recursive::declare();
 
     recursive(|p| {
-        let parenthesized = p
-            .clone()
-            .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .map(Expr::group)
-            .labelled("parentheses")
-            .spanned();
-
-        negate.define({
-            just(Token::Minus)
-                .to(UnaryOp::Negate)
-                .repeated()
-                .foldr_with(parenthesized.clone().or(call.clone()), |op, expr, e| {
-                    Expr::unary(op, expr).with_span(e.span())
-                })
-        });
-
-        bang.define({
-            just(Token::Bang)
-                .to(UnaryOp::Bang)
-                .repeated()
-                .foldr_with(parenthesized.clone().or(call.clone()), |token, expr, e| {
-                    Expr::unary(token, expr).with_span(e.span())
-                })
-                .labelled("!")
-        });
-
         call.define({
             let arguments = p
                 .clone()
@@ -144,7 +116,7 @@ where
             call.or(primary())
         });
 
-        call.or(negate).or(bang)
+        call
     })
 }
 
@@ -157,34 +129,6 @@ mod tests {
     /// Helper function to parse unary expression.
     fn parse_unary(input: &str) -> ExprResult<'_> {
         unary_expr().parse(scan_tokens(input)).into_result()
-    }
-
-    #[test]
-    fn parses_unary_negate_expressions() {
-        assert!(parse_unary("-32").is_ok());
-        assert!(parse_unary("--32").is_ok());
-        assert!(parse_unary("---(32)").is_ok());
-        assert!(parse_unary("-((32))").is_ok());
-        assert!(parse_unary("-abc").is_ok());
-        assert!(parse_unary("-(-test(1, 2))").is_ok());
-    }
-
-    #[test]
-    #[ignore]
-    fn detects_invalid_negate_expressions() {
-        assert!(parse_unary("-true").is_err());
-        assert!(parse_unary("-(-false)").is_err());
-        assert!(parse_unary("-\"hello\"").is_err());
-    }
-
-    #[test]
-    fn parses_unary_bang_expressions() {
-        assert!(parse_unary("!true").is_ok());
-        assert!(parse_unary("!!false").is_ok());
-        assert!(parse_unary("!0.0").is_ok());
-        assert!(parse_unary("!\"hello\"").is_ok());
-        assert!(parse_unary("!(!!variable)").is_ok());
-        assert!(parse_unary("!isvalid(1, 2)").is_ok());
     }
 
     #[test]

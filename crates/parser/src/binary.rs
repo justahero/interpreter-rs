@@ -5,13 +5,13 @@ use chumsky::{
     error::Rich,
     extra,
     input::ValueInput,
-    pratt::{infix, left},
+    pratt::{infix, left, prefix},
     prelude::*,
     span::SimpleSpan,
 };
 use ci_scanner::Token;
 
-use crate::{Expr, unary::unary_expr};
+use crate::{Expr, UnaryOp, unary::unary_expr};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinaryOp {
@@ -84,11 +84,18 @@ where
         let unary = parenthesized.or(unary_expr());
 
         unary.pratt((
+            // unary operators
+            prefix(11, just(Token::Bang), |_, r, e| {
+                Expr::unary(UnaryOp::Bang, r).with_span(e.span())
+            }),
+            prefix(11, just(Token::Minus), |_, r, e| {
+                Expr::unary(UnaryOp::Negate, r).with_span(e.span())
+            }),
             // multiplication
-            infix(left(3), just(Token::Star), |l, _, r, e| {
+            infix(left(10), just(Token::Star), |l, _, r, e| {
                 Expr::binary(l, BinaryOp::Mul, r).with_span(e.span())
             }),
-            infix(left(3), just(Token::Slash), |l, _, r, e| {
+            infix(left(10), just(Token::Slash), |l, _, r, e| {
                 Expr::binary(l, BinaryOp::Div, r).with_span(e.span())
             }),
             // addition
@@ -188,5 +195,33 @@ mod tests {
         assert!(parse_binary("a ! b").is_err());
         assert!(parse_binary("a == == b").is_err());
         assert!(parse_binary("a <> b").is_err());
+    }
+
+    #[test]
+    fn parses_unary_negate_expressions() {
+        assert!(parse_binary("-32").is_ok());
+        assert!(parse_binary("--32").is_ok());
+        assert!(parse_binary("---(32)").is_ok());
+        assert!(parse_binary("-((32))").is_ok());
+        assert!(parse_binary("-abc").is_ok());
+        assert!(parse_binary("-(-test(1, 2))").is_ok());
+    }
+
+    #[test]
+    #[ignore]
+    fn detects_invalid_negate_expressions() {
+        assert!(parse_binary("-true").is_err());
+        assert!(parse_binary("-(-false)").is_err());
+        assert!(parse_binary("-\"hello\"").is_err());
+    }
+
+    #[test]
+    fn parses_unary_bang_expressions() {
+        assert!(parse_binary("!true").is_ok());
+        assert!(parse_binary("!!false").is_ok());
+        assert!(parse_binary("!0.0").is_ok());
+        assert!(parse_binary("!\"hello\"").is_ok());
+        assert!(parse_binary("!(!!variable)").is_ok());
+        assert!(parse_binary("!isvalid(1, 2)").is_ok());
     }
 }
