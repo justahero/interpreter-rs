@@ -102,4 +102,14 @@ mod tests {
             }"#;
         assert!(parse(source).is_ok());
     }
+
+    #[test]
+    fn parses_statement_with_comments() {
+        let source = r#"
+            // this is a comment
+            var language = "lox"; // <-- variable defintion
+            print language;       // print it
+        "#;
+        assert!(parse(source).is_ok());
+    }
 }
