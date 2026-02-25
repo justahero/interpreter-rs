@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc, time::UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use crate::{Environment, LoxCallable, RuntimeError, Value};
 
@@ -14,7 +14,7 @@ impl LoxCallable for Clock {
     fn call(
         &self,
         _arguments: &[Value],
-        _environment: Rc<RefCell<Environment>>,
+        _environment: &mut Environment,
     ) -> Result<Value, RuntimeError> {
         let current_time = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)

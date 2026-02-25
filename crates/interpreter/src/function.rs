@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::sync::{Arc, RwLock};
 
 use ci_parser::{Spanned, Statement, Variable};
 
@@ -13,6 +13,8 @@ pub struct LoxFunction {
     pub parameters: Vec<Spanned<Variable>>,
     /// The block statement.
     pub block: Spanned<Statement>,
+    /// The enclosing environment
+    pub closure: Arc<RwLock<Environment>>,
 }
 
 impl LoxFunction {
@@ -20,11 +22,13 @@ impl LoxFunction {
         name: Spanned<String>,
         parameters: Vec<Spanned<Variable>>,
         block: Spanned<Statement>,
+        closure: Arc<RwLock<Environment>>,
     ) -> Self {
         Self {
             name,
             parameters,
             block,
+            closure,
         }
     }
 }
@@ -37,15 +41,15 @@ impl LoxCallable for LoxFunction {
     fn call(
         &self,
         arguments: &[Value],
-        environment: Rc<RefCell<Environment>>,
+        _environment: &mut Environment,
     ) -> Result<Value, RuntimeError> {
-        let environment = Environment::local(environment);
+        let mut environment = Environment::local(self.closure.clone());
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
             environment.define(param.value.to_string(), Some(arg.clone()));
         }
 
-        self.block.execute(Rc::new(RefCell::new(environment)))
+        self.block.execute(&mut environment)
     }
 }
 

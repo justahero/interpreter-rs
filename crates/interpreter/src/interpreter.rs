@@ -1,5 +1,3 @@
-use std::{cell::RefCell, rc::Rc};
-
 use ci_parser::{Spanned, Statement};
 
 use crate::{Environment, Execute, RuntimeError};
@@ -7,7 +5,7 @@ use crate::{Environment, Execute, RuntimeError};
 #[allow(dead_code)]
 pub struct Interpreter {
     /// Global variables environment
-    environment: Rc<RefCell<Environment>>,
+    environment: Environment,
 }
 
 impl Default for Interpreter {
@@ -19,7 +17,7 @@ impl Default for Interpreter {
 impl Interpreter {
     pub fn new() -> Self {
         Self {
-            environment: Rc::new(RefCell::new(Environment::global())),
+            environment: Environment::global(),
         }
     }
 
@@ -30,7 +28,7 @@ impl Interpreter {
     ) -> Result<(), Vec<RuntimeError>> {
         let mut errors = Vec::new();
         for statement in statements {
-            match statement.value.execute(self.environment.clone()) {
+            match statement.value.execute(&mut self.environment) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }
