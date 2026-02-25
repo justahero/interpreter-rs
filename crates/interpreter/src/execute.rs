@@ -72,6 +72,7 @@ impl Execute for Statement {
                     }
                 }
             }
+            // TODO: pass in the current environment to the function as closure
             Statement::FunDeclaration(ident, parameters, block) => {
                 let name = Spanned::new(ident.to_string(), ident.span.into());
                 let parameters = parameters
