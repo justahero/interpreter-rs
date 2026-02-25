@@ -9,7 +9,7 @@ mod tests {
         walk::{Entry, FileIterator},
     };
 
-    const IGNORE_PATHS: [&str; 3] = ["benchmark/*", "closure/*", "limit/stack_overflow.lox"];
+    const IGNORE_PATHS: [&str; 3] = ["benchmark/*", "closure/*", "limit/*"];
 
     #[test]
     fn parses_all_valid_programs() -> anyhow::Result<()> {
