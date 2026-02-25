@@ -115,4 +115,24 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_nested_closure() {
+        let source = r#"
+            fun makeCounter() {
+                var i = 0;
+                fun count() {
+                    i = i + 1;
+                    print i;
+                }
+
+                return count;
+            }
+
+            var counter = makeCounter();
+            counter(); // "1".
+            counter(); // "2".
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }
