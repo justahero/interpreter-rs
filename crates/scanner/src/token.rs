@@ -12,12 +12,11 @@ pub enum LexerError {
 ///
 /// Please note, all white spaces are ignored.
 #[derive(Logos, Debug, Clone, PartialEq)]
-#[logos(skip r"[ \t\n]+")]
 #[logos(error = LexerError)]
 #[logos(utf8 = true)]
 pub enum Token {
-    #[regex(r"\/\/(.*)[^\n]", |s| s.slice().to_owned(), allow_greedy = true)]
-    InlineComment(String),
+    #[regex(r"\/\/(.*)[^\n]", logos::skip, allow_greedy = true)]
+    InlineComment,
     #[token("(")]
     LeftParen,
     #[token(")")]
@@ -100,15 +99,14 @@ pub enum Token {
 
     /// Indicates an issue with syntax during scanning
     SyntaxError(String),
+
+    /// Ignoring whitespace
+    #[regex(r"[ \t\n]+", logos::skip)]
+    Whitespace,
 }
 
 #[allow(dead_code)]
 impl Token {
-    /// Returns true if the token is a trivia token, e.g. comment
-    pub fn is_trivia(&self) -> bool {
-        matches!(self, Self::InlineComment(_))
-    }
-
     /// Returns true if the token is a literal
     pub fn is_literal(&self) -> bool {
         matches!(
@@ -177,7 +175,7 @@ impl Token {
 impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::InlineComment(comment) => write!(f, "//{comment}"),
+            Self::InlineComment => write!(f, "<comment>"),
             Self::LeftParen => write!(f, "("),
             Self::RightParen => write!(f, ")"),
             Self::LeftBrace => write!(f, "{{"),
@@ -217,6 +215,7 @@ impl std::fmt::Display for Token {
             Self::String(literal) => write!(f, "\"{literal}\""),
             Self::Ident(ident) => write!(f, "{ident}"),
             Self::SyntaxError(s) => write!(f, "{s}"),
+            Self::Whitespace => write!(f, "<whitespace>"),
         }
     }
 }
@@ -228,17 +227,9 @@ mod tests {
     use crate::scanner::Token;
 
     #[test]
-    fn scan_comment() {
+    fn ignore_comment() {
         let mut lexer = Token::lexer("// hello\n var language = \"los\"");
-        assert_eq!(
-            lexer.next(),
-            Some(Ok(Token::InlineComment("// hello".to_string())))
-        );
-    }
-
-    #[test]
-    fn is_trivia() {
-        assert!(Token::InlineComment("bla".to_string()).is_trivia());
+        assert_eq!(lexer.next(), Some(Ok(Token::VarKw)));
     }
 
     #[test]
