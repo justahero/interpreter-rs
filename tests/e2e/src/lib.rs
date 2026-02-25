@@ -22,7 +22,7 @@ mod tests {
             let statements = result.map_err(|errors| {
                 let message = errors
                     .iter()
-                    .map(|error| error.to_string())
+                    .map(|error| error.reason())
                     .collect::<Vec<_>>()
                     .join("\n");
                 anyhow!(format!(
