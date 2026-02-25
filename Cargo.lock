@@ -135,6 +135,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ci-e2e-tests"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ci-interpreter",
+ "ci-parser",
+ "ci-scanner",
+ "glob",
+]
+
+[[package]]
 name = "ci-interpreter"
 version = "0.1.0"
 dependencies = [
@@ -330,6 +341,12 @@ dependencies = [
  "r-efi",
  "wasip2",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0cc23270f6e1808e30a928bdc84dea0b9b4136a8bc82338574f23baf47bbd280"
 
 [[package]]
 name = "hashbrown"
