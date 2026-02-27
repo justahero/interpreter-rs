@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::sync::{Arc, RwLock};
 
 use ci_parser::{ForLoopStmt, Spanned, Statement};
 
@@ -7,11 +7,11 @@ use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxF
 /// Trait to execute statements.
 pub trait Execute {
     /// Executes a statemnt, does not produce a value.
-    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
+    fn execute(&self, environment: &mut Environment) -> Result<Value, RuntimeError>;
 }
 
 impl Execute for Statement {
-    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+    fn execute(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         match self {
             Statement::Dummy => {}
             Statement::Print(expr) => {
@@ -29,28 +29,29 @@ impl Execute for Statement {
             }
             Statement::VarDeclaration(variable, expr) => {
                 let value = match expr {
-                    Some(expr) => Some(expr.inner.evaluate(environment.clone())?),
+                    Some(expr) => Some(expr.inner.evaluate(environment)?),
                     None => None,
                 };
-                environment.borrow().define(&variable.inner, value);
+                environment.define(&variable.inner, value);
             }
             Statement::Block(statements) => {
-                let environment = Rc::new(RefCell::new(Environment::local(environment.clone())));
+                let mut environment =
+                    Environment::local(Arc::new(RwLock::new(environment.clone())));
                 for statement in statements {
-                    statement.inner.execute(environment.clone())?;
+                    statement.inner.execute(&mut environment)?;
                 }
             }
             Statement::If(conditional, then_, else_) => {
-                let conditional = conditional.inner.evaluate(environment.clone())?;
+                let conditional = conditional.inner.evaluate(environment)?;
                 if conditional.is_truthy() {
-                    then_.inner.execute(environment.clone())?;
+                    then_.inner.execute(environment)?;
                 } else if let Some(else_) = else_ {
-                    else_.inner.execute(environment.clone())?;
+                    else_.inner.execute(environment)?;
                 }
             }
             Statement::While(conditional, statement) => {
-                while conditional.inner.evaluate(environment.clone())?.is_truthy() {
-                    statement.inner.execute(environment.clone())?;
+                while conditional.inner.evaluate(environment)?.is_truthy() {
+                    statement.inner.execute(environment)?;
                 }
             }
             Statement::For(for_stmt) => {
@@ -62,16 +63,17 @@ impl Execute for Statement {
                 } = for_stmt.as_ref();
 
                 // mimick the for loop using while
-                init.inner.execute(environment.clone())?;
+                init.inner.execute(environment)?;
                 while let Some(cond) = conditional
-                    && cond.inner.evaluate(environment.clone())?.is_truthy()
+                    && cond.inner.evaluate(environment)?.is_truthy()
                 {
-                    statement.inner.execute(environment.clone())?;
+                    statement.inner.execute(environment)?;
                     if let Some(increment) = increment {
-                        increment.inner.evaluate(environment.clone())?;
+                        increment.inner.evaluate(environment)?;
                     }
                 }
             }
+            // TODO: pass in the current environment to the function as closure
             Statement::FunDeclaration(ident, parameters, block) => {
                 let name = Spanned::new(ident.to_string(), ident.span.into());
                 let parameters = parameters
@@ -80,10 +82,13 @@ impl Execute for Statement {
                     .collect::<Vec<_>>();
                 let block = block.as_ref().clone().into();
 
-                let function = Box::new(LoxFunction::new(name, parameters, block));
-                environment
-                    .borrow()
-                    .define(ident.inner.to_string(), Some(Value::callable(function)));
+                let function = Box::new(LoxFunction::new(
+                    name,
+                    parameters,
+                    block,
+                    Arc::new(RwLock::new(environment.clone())),
+                ));
+                environment.define(ident.inner.to_string(), Some(Value::callable(function)));
             }
         }
         Ok(Value::Nil)

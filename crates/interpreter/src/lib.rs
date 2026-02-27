@@ -6,8 +6,6 @@ mod function;
 mod interpreter;
 mod native;
 
-use std::{cell::RefCell, rc::Rc};
-
 use dyn_clone::DynClone;
 pub use environment::Environment;
 pub use error::{
@@ -28,7 +26,7 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + S
     fn call(
         &self,
         arguments: &[Value],
-        environment: Rc<RefCell<Environment>>,
+        environment: &mut Environment,
     ) -> Result<Value, RuntimeError>;
 }
 
