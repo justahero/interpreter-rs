@@ -1,5 +1,7 @@
 use ariadne::{Color, Fmt, Label, Report, ReportKind};
-use ci_interpreter::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
+use ci_interpreter::{
+    BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
+};
 use ci_parser::{ParserError, Spanned, Variable};
 
 pub type ErrorReport<'r> = ariadne::Report<'r, (String, std::ops::Range<usize>)>;
@@ -80,6 +82,35 @@ impl Reporter for CallableError {
                     .with_code(3)
                     .with_message(reason)
                     .with_label(label)
+                    .finish()
+            }
+            CallableError::ArityMismatch(error) => {
+                let FunctionArgumentsError {
+                    callee,
+                    arguments,
+                    expected,
+                } = error;
+                let reason = self.to_string();
+                let fn_name = callee.value.clone();
+                let span = callee.span.clone();
+
+                let label = Label::new((filename.clone(), span.clone()))
+                    .with_message(format!(
+                        "Function expected {} arguments, {} were given",
+                        expected.fg(Color::Blue),
+                        arguments.len().fg(Color::Green)
+                    ))
+                    .with_color(Color::Red);
+
+                Report::build(ReportKind::Error, (filename.clone(), span.clone()))
+                    .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+                    .with_code(3)
+                    .with_message(reason)
+                    .with_label(label)
+                    .with_help(format!(
+                        "Check the arguments of function {}",
+                        fn_name.fg(Color::Green)
+                    ))
                     .finish()
             }
         }

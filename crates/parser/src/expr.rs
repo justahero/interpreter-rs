@@ -1,13 +1,11 @@
 use chumsky::span::Spanned;
 
 use crate::{
-    BinaryExpr, BinaryOp, Literal, ParserError, UnaryExpr, UnaryOp,
-    assignment::AssignmentExpr,
-    group::GroupExpr,
-    logical::{LogicalExpr, LogicalOp},
-    unary::FnCallExpr,
+    BinaryExpr, BinaryOp, FnCallExpr, Literal, LogicalExpr, LogicalOp, ParserError, UnaryExpr,
+    UnaryOp, assignment::AssignmentExpr, group::GroupExpr,
 };
 
+/// Refactor a single Identifier.
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Variable {
     Ident(String),

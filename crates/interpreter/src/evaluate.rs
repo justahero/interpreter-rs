@@ -7,7 +7,10 @@ use ci_parser::{
 
 use crate::{
     Environment, Value,
-    error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError},
+    error::{
+        BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError,
+        TypeMismatchError,
+    },
 };
 
 /// Trait expressions implement to evaluate to a [`Value`].
@@ -100,6 +103,8 @@ impl Evaluate for BinaryExpr {
             (BinaryOp::Mul, Value::Number(l), Value::Number(r)) => Value::Number(l * r),
             (BinaryOp::Greater, Value::Number(l), Value::Number(r)) => Value::Bool(l > r),
             (BinaryOp::GreaterEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l >= r),
+            (BinaryOp::EqualEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l == r),
+            (BinaryOp::BangEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l != r),
             (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),
             (BinaryOp::LessEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l <= r),
             _ => {
@@ -148,11 +153,27 @@ impl Evaluate for FnCallExpr {
 
         match environment.borrow().get(&callee.to_string()) {
             Ok(Value::Callable(callable)) => {
+                if callable.arity() != arguments.len() {
+                    return Err(FunctionArgumentsError::new(
+                        callee.clone().into(),
+                        arguments
+                            .iter()
+                            .cloned()
+                            .map(|arg| arg.into())
+                            .collect::<Vec<_>>(),
+                        callable.arity(),
+                    ))?;
+                }
+
                 let arguments = arguments
                     .iter()
                     .map(|arg| arg.inner.evaluate(environment.clone()))
                     .collect::<Result<Vec<_>, _>>()?;
-                callable.call(&arguments)
+
+                match callable.call(&arguments, environment.clone()) {
+                    Err(RuntimeError::ReturnValue(value)) => Ok(value),
+                    x => x,
+                }
             }
             _ => Err(CallableError::NotFound(callee.clone().into()).into()),
         }
@@ -201,5 +222,13 @@ mod tests {
             evaluate("\"hello \" + \"world\"")?.is_equal(&Value::String("hello world".to_string()))
         );
         Ok(())
+    }
+
+    #[test]
+    fn evaluate_comparisons() {
+        assert!(matches!(evaluate("1 == 2"), Ok(Value::Bool(false))));
+        assert!(matches!(evaluate("1 != 2"), Ok(Value::Bool(true))));
+        assert!(matches!(evaluate("42 == 42"), Ok(Value::Bool(true))));
+        assert!(matches!(evaluate("42 != 42"), Ok(Value::Bool(false))));
     }
 }

@@ -1,12 +1,11 @@
 mod report;
 
-use std::io::Write;
-
-use ariadne::Source;
+use ariadne::{Color, Fmt, Source};
 use ci_interpreter::Interpreter;
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
+use rustyline::{DefaultEditor, error::ReadlineError};
 
 use crate::report::Reporter;
 
@@ -38,29 +37,33 @@ fn run_file(filename: &str) -> anyhow::Result<()> {
 }
 
 fn run_prompt() -> anyhow::Result<()> {
-    let stdin = std::io::stdin();
+    let mut rl = DefaultEditor::new()?;
     let mut line = 1;
     println!("Welcome to Lox");
 
     let mut interpreter = Interpreter::new();
 
     loop {
-        print!("lox:{line:03}> ");
-        std::io::stdout().flush().expect("Failed to flush stdout");
-
-        let mut buffer = String::new();
-        stdin.read_line(&mut buffer)?;
+        let readline = rl.readline(&format!("{}:{line:03}> ", "lox".fg(Color::Blue)));
+        match readline {
+            Ok(line) => {
+                if let Err(error) = run(&line, "prompt", &mut interpreter) {
+                    eprintln!("Error: {error}");
+                }
+            }
+            Err(ReadlineError::Interrupted) => {
+                println!("CTRL-C");
+                break;
+            }
+            Err(error) => {
+                // ignore errors on a single line
+                eprintln!("Error: {error}");
+            }
+        }
         line += 1;
-
-        if buffer.is_empty() {
-            return Ok(());
-        }
-
-        // ignore errors on a single line
-        if let Err(error) = run(&buffer, "prompt", &mut interpreter) {
-            eprintln!("Error: {error}");
-        }
     }
+
+    Ok(())
 }
 
 /// TODO: update code to support environment or interpreter over all calls or run

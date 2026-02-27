@@ -2,10 +2,11 @@
 use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
 use ci_scanner::Token;
 
+use crate::literal::ident;
 use crate::parser::program_parser;
 use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ForLoopStmt {
     /// Variable initializer
     pub init: Spanned<Statement>,
@@ -33,12 +34,14 @@ impl ForLoopStmt {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
     /// A print statement, e.g. `print "Hello";`
     Print(Spanned<Expr>),
+    /// A return statement, e.g. `return 1;`
+    Return(Option<Spanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(Spanned<Expr>),
     /// A variable declaration.
@@ -55,6 +58,12 @@ pub enum Statement {
     While(Spanned<Expr>, Box<Spanned<Self>>),
     /// For loop statement
     For(Box<ForLoopStmt>),
+    /// A function declaration
+    FunDeclaration(
+        Spanned<Variable>,
+        Vec<Spanned<Variable>>,
+        Box<Spanned<Statement>>,
+    ),
 }
 
 impl Statement {
@@ -110,6 +119,20 @@ where
         .labelled("print")
 }
 
+/// Parses a return statement, e.g. `return "test";`
+///
+/// Grammar rule: `returnStmt → "return" expression? ";" ;`
+pub fn return_stmt<'tokens, I>()
+-> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+where
+    I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
+{
+    just(Token::ReturnKw)
+        .ignore_then(expression().or_not())
+        .then_ignore(just(Token::Semicolon))
+        .map_with(|expr, e| Statement::Return(expr).with_span(e.span()))
+}
+
 /// Parses a statement.
 ///
 /// Grammar rule:
@@ -134,6 +157,7 @@ where
         let mut for_stmt = Recursive::declare();
         let mut if_stmt = Recursive::declare();
         let mut while_stmt = Recursive::declare();
+        let mut fun_decl = Recursive::declare();
 
         // TODO: re-evaluate, the declarations and `statement` rule seem a little off, clean up.
         stmt.define({
@@ -150,8 +174,9 @@ where
                 .or(for_stmt.clone())
                 .or(if_stmt.clone())
                 .or(print_stmt())
+                .or(return_stmt())
                 .or(while_stmt.clone())
-                .or(block);
+                .or(block.clone());
 
             // for loop statement
             for_stmt.define({
@@ -197,8 +222,24 @@ where
                     .labelled("while")
             });
 
+            fun_decl.define({
+                let parameters = ident()
+                    .separated_by(just(Token::Comma))
+                    .collect::<Vec<_>>()
+                    .labelled("parameters");
+
+                just(Token::FunKw)
+                    .ignore_then(ident())
+                    .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
+                    .then(block.clone())
+                    .map_with(|((ident, statements), block), e| {
+                        Statement::FunDeclaration(ident, statements, Box::new(block))
+                            .with_span(e.span())
+                    })
+            });
+
             // declaration rule
-            var_declaration().or(statement)
+            statement.or(var_declaration()).or(fun_decl)
         });
 
         stmt
@@ -225,6 +266,7 @@ mod tests {
     #[test]
     fn parses_print_statement() {
         assert!(parse_stmt("print \"hello world\";").is_ok());
+        assert!(parse_stmt("print 1;").is_ok());
     }
 
     #[test]
@@ -288,5 +330,23 @@ mod tests {
         assert!(parse_stmt(r#"for (var i = 0; i < 10; i = i + 1) print i;"#).is_ok());
         assert!(parse_stmt(r#"for (i = 0; i < 10; i = i + 1) { print i; }"#).is_ok());
         assert!(parse_stmt(r#"for (i = 0 ;; ) { print "hello"; }"#).is_ok());
+    }
+    #[test]
+    fn parses_function_declaration() {
+        assert!(parse_stmt("fun hello() { print 1; }").is_ok());
+        assert!(parse_stmt("fun test(a, b) { a + b; }").is_ok());
+    }
+
+    #[test]
+    fn parses_invalid_fun_declarations() {
+        assert!(parse_stmt("fun test(a, b) print a;").is_err());
+        assert!(parse_stmt("fun test { print a; }").is_err());
+    }
+
+    #[test]
+    fn parses_return_statements() {
+        assert!(parse_stmt("return;").is_ok());
+        assert!(parse_stmt("return true;").is_ok());
+        assert!(parse_stmt("return (1 + 2);").is_ok());
     }
 }

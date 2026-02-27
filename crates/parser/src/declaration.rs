@@ -27,13 +27,13 @@ mod tests {
     use crate::{StmtResult, declaration::var_declaration, tests::scan_tokens};
 
     /// Helper to parse a variable declaration from input.
-    fn parse_decl(input: &str) -> StmtResult<'_> {
+    fn parse_var_decl(input: &str) -> StmtResult<'_> {
         var_declaration().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
     fn parses_variables() {
-        assert!(parse_decl("var language;").is_ok());
-        assert!(parse_decl("var language = \"lox\";").is_ok());
+        assert!(parse_var_decl("var language;").is_ok());
+        assert!(parse_var_decl("var language = \"lox\";").is_ok());
     }
 }

@@ -4,10 +4,8 @@ mod declaration;
 mod expr;
 mod group;
 mod literal;
-mod logical;
 mod parser;
 mod statement;
-mod unary;
 
 use std::ops::Range;
 
@@ -15,14 +13,12 @@ use chumsky::error::Rich;
 use ci_scanner::Token;
 
 pub use assignment::AssignmentExpr;
-pub use binary::{BinaryExpr, BinaryOp};
+pub use binary::{BinaryExpr, BinaryOp, FnCallExpr, LogicalExpr, LogicalOp, UnaryExpr, UnaryOp};
 pub use expr::{Expr, Variable};
 pub use group::GroupExpr;
 pub use literal::Literal;
-pub use logical::{LogicalExpr, LogicalOp};
 pub use parser::LoxParser;
 pub use statement::{ForLoopStmt, Statement};
-pub use unary::{FnCallExpr, UnaryExpr, UnaryOp};
 
 pub type Span = chumsky::span::SimpleSpan;
 
@@ -30,7 +26,7 @@ pub type ExprResult<'tokens> = Result<chumsky::span::Spanned<Expr>, Vec<Rich<'to
 pub type StmtResult<'tokens> = Result<chumsky::span::Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
 
 /// Type alias to group type with span.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Spanned<T> {
     pub value: T,
     pub span: std::ops::Range<usize>,

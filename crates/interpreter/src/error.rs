@@ -1,12 +1,36 @@
-use ci_parser::{BinaryOp, Spanned, Variable};
+use ci_parser::{BinaryOp, Expr, Spanned, Variable};
 
 use crate::Value;
+
+#[derive(Debug, thiserror::Error)]
+#[error("Function expects {} arguments, {} were given.", expected, arguments.len())]
+pub struct FunctionArgumentsError {
+    /// The function name / identifier.
+    pub callee: Spanned<Variable>,
+    /// The list of arguments.
+    pub arguments: Vec<Spanned<Expr>>,
+    /// The number of expected arguments.
+    pub expected: usize,
+}
+
+impl FunctionArgumentsError {
+    pub fn new(callee: Spanned<Variable>, arguments: Vec<Spanned<Expr>>, expected: usize) -> Self {
+        Self {
+            callee,
+            arguments,
+            expected,
+        }
+    }
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum CallableError {
     /// The callable was not found, but expected
     #[error("Function '{}' not found.", _0.value)]
     NotFound(Spanned<Variable>),
+    /// The provided arguments are different from arity
+    #[error("{0}")]
+    ArityMismatch(#[from] FunctionArgumentsError),
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -46,6 +70,8 @@ impl BinaryOpMismatchError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
+    #[error("This is not an error")]
+    ReturnValue(Value),
     #[error("{0}")]
     CallableError(#[from] CallableError),
     #[error("{0}")]
@@ -59,4 +85,10 @@ pub enum RuntimeError {
     /// Generic error, try to use specific errors.
     #[error("{0}")]
     Error(String),
+}
+
+impl From<FunctionArgumentsError> for RuntimeError {
+    fn from(error: FunctionArgumentsError) -> Self {
+        RuntimeError::CallableError(CallableError::ArityMismatch(error))
+    }
 }

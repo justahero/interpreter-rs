@@ -91,4 +91,28 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_custom_function() {
+        let source = r#"
+            fun print_hello() {
+                print "hello";
+            }
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_function_with_return() {
+        let source = r#"
+            fun count(n) {
+                while (n < 100) {
+                    if (n == 3) return n;
+                    n = n + 1;
+                }
+            }
+            count(0 + 1);
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }

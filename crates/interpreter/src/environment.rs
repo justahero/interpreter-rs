@@ -62,7 +62,7 @@ impl Environment {
         }
 
         match self.enclosing.as_ref() {
-            Some(enclosing) => return enclosing.borrow_mut().assign(name, value),
+            Some(enclosing) => return enclosing.borrow().assign(name, value),
             None => Err(EnvironmentError::new(key)),
         }
     }

@@ -2,13 +2,19 @@ mod environment;
 mod error;
 mod evaluate;
 mod execute;
+mod function;
 mod interpreter;
 mod native;
 
+use std::{cell::RefCell, rc::Rc};
+
 use dyn_clone::DynClone;
 pub use environment::Environment;
-pub use error::{BinaryOpMismatchError, CallableError, RuntimeError, TypeMismatchError};
+pub use error::{
+    BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
+};
 pub use execute::Execute;
+pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
 
@@ -19,7 +25,11 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + S
     /// Returns the arity of the function.
     fn arity(&self) -> usize;
     /// Call the function.
-    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
+    fn call(
+        &self,
+        arguments: &[Value],
+        environment: Rc<RefCell<Environment>>,
+    ) -> Result<Value, RuntimeError>;
 }
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
@@ -48,6 +58,10 @@ impl Value {
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
         }
+    }
+
+    pub fn callable(function: Box<dyn LoxCallable>) -> Self {
+        Self::Callable(function)
     }
 
     pub fn string(input: &str) -> Self {
