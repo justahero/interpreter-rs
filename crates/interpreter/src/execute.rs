@@ -82,7 +82,7 @@ impl Execute for Statement {
 
                 let function = Box::new(LoxFunction::new(name, parameters, block));
                 environment
-                    .borrow_mut()
+                    .borrow()
                     .define(ident.inner.to_string(), Some(Value::callable(function)));
             }
         }
