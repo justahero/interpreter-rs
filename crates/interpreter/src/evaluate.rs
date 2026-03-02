@@ -39,7 +39,7 @@ impl Evaluate for Expr {
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
             Expr::Logical(expr) => expr.evaluate(environment),
-            Expr::Variable(variable) => environment
+            Expr::Variable { variable } => environment
                 .get(&variable.to_string())
                 .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into())),
             Expr::Group(group) => group.evaluate(environment),

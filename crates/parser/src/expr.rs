@@ -7,15 +7,17 @@ use crate::{
 
 /// Refactor a single Identifier.
 #[derive(Debug, Clone, PartialEq, Hash)]
-pub enum Variable {
-    Ident(String),
-}
+pub struct Variable(String);
 
 impl std::fmt::Display for Variable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Variable::Ident(ident) => write!(f, "{ident}"),
-        }
+        write!(f, "{}", self.0)
+    }
+}
+
+impl Variable {
+    pub fn new(ident: String) -> Self {
+        Self(ident)
     }
 }
 
@@ -33,7 +35,7 @@ pub enum Expr {
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
-    Variable(Spanned<Variable>),
+    Variable { variable: Spanned<Variable> },
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
     /// An assignment expression
@@ -50,7 +52,7 @@ impl std::fmt::Display for Expr {
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Variable(variable) => write!(f, "{}", variable.inner),
+            Expr::Variable { variable } => write!(f, "{}", variable.inner),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
@@ -75,8 +77,8 @@ impl Expr {
         Self::Literal(Literal::Number(value))
     }
 
-    pub fn ident(ident: Spanned<Variable>) -> Self {
-        Self::Variable(ident)
+    pub fn ident(variable: Spanned<Variable>) -> Self {
+        Self::Variable { variable }
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {
