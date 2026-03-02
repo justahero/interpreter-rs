@@ -29,20 +29,20 @@ pub struct Environment {
     /// The parent enclosing environment if set.
     pub enclosing: Option<Arc<RwLock<Self>>>,
     /// Holds all variable bindings.
-    pub variables: HashMap<String, Option<Value>>,
+    pub values: HashMap<String, Option<Value>>,
 }
 
 impl Environment {
     pub fn global() -> Self {
-        let mut variables = HashMap::new();
-        variables.insert(
+        let mut values = HashMap::new();
+        values.insert(
             "clock".to_string(),
             Some(Value::Callable(Box::new(Clock::new()))),
         );
 
         Self {
             enclosing: None,
-            variables,
+            values,
         }
     }
 
@@ -50,22 +50,22 @@ impl Environment {
     pub fn local(enclosing: Arc<RwLock<Environment>>) -> Self {
         Self {
             enclosing: Some(enclosing),
-            variables: HashMap::new(),
+            values: HashMap::new(),
         }
     }
 
     /// Defines a new or overwrites an existing variable.
     pub fn define<T: ToString>(&mut self, name: T, value: Option<Value>) {
         let key = name.to_string();
-        self.variables.insert(key, value);
+        self.values.insert(key, value);
     }
 
     /// Assign a value to variable by name.
     pub fn assign<T: ToString>(&mut self, name: T, value: Value) -> Result<(), EnvironmentError> {
         let key = name.to_string();
 
-        if self.variables.contains_key(&key) {
-            self.variables.entry(key).and_modify(|e| *e = Some(value));
+        if self.values.contains_key(&key) {
+            self.values.entry(key).and_modify(|e| *e = Some(value));
             return Ok(());
         }
 
@@ -79,7 +79,7 @@ impl Environment {
     ///
     /// If a variable is uninitialized return `nil`.
     pub fn get(&self, name: &str) -> Result<Value, EnvironmentError> {
-        if let Some(variable) = self.variables.get(name) {
+        if let Some(variable) = self.values.get(name) {
             return Ok(variable.clone().unwrap_or(Value::Nil));
         }
 
