@@ -79,7 +79,7 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     select! {
-        Token::Ident(ident) => Variable::Ident(ident)
+        Token::Ident(ident) => Variable::new(ident)
     }
     .spanned()
     .labelled("ident")
