@@ -6,7 +6,7 @@ use crate::Value;
 #[error("Function expects {} arguments, {} were given.", expected, arguments.len())]
 pub struct FunctionArgumentsError {
     /// The function name / identifier.
-    pub callee: Spanned<Variable>,
+    pub callee: Spanned<Expr>,
     /// The list of arguments.
     pub arguments: Vec<Spanned<Expr>>,
     /// The number of expected arguments.
@@ -14,7 +14,7 @@ pub struct FunctionArgumentsError {
 }
 
 impl FunctionArgumentsError {
-    pub fn new(callee: Spanned<Variable>, arguments: Vec<Spanned<Expr>>, expected: usize) -> Self {
+    pub fn new(callee: Spanned<Expr>, arguments: Vec<Spanned<Expr>>, expected: usize) -> Self {
         Self {
             callee,
             arguments,
@@ -27,7 +27,7 @@ impl FunctionArgumentsError {
 pub enum CallableError {
     /// The callable was not found, but expected
     #[error("Function '{}' not found.", _0.value)]
-    NotFound(Spanned<Variable>),
+    NotFound(Spanned<Expr>),
     /// The provided arguments are different from arity
     #[error("{0}")]
     ArityMismatch(#[from] FunctionArgumentsError),

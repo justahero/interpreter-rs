@@ -89,7 +89,7 @@ impl Expr {
         Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
     }
 
-    pub fn call(variable: Spanned<Variable>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
+    pub fn call(variable: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
         Self::FnCall(Box::new(FnCallExpr::new(
             variable,
             arguments.unwrap_or_default(),
