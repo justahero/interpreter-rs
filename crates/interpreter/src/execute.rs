@@ -15,24 +15,24 @@ impl Execute for Statement {
         match self {
             Statement::Dummy => {}
             Statement::Print(expr) => {
-                println!("{}", expr.value.evaluate(environment)?);
+                println!("{}", expr.evaluate(environment)?);
             }
             Statement::Return(expr) => {
                 // Using the same mechanism as implemented in Crafting Interpreters, the `Err` type
                 // wraps the return type and is hopefully caught inside a function call.
                 if let Some(expr) = expr {
-                    return Err(RuntimeError::ReturnValue(expr.value.evaluate(environment)?));
+                    return Err(RuntimeError::ReturnValue(expr.evaluate(environment)?));
                 }
             }
             Statement::Expression(expr) => {
-                expr.value.evaluate(environment)?;
+                expr.evaluate(environment)?;
             }
             Statement::VarDeclaration {
                 variable,
                 initializer,
             } => {
                 let value = match initializer {
-                    Some(expr) => Some(expr.value.evaluate(environment)?),
+                    Some(expr) => Some(expr.evaluate(environment)?),
                     None => None,
                 };
                 environment.define(&variable.value, value);
@@ -48,7 +48,7 @@ impl Execute for Statement {
                 then_,
                 else_,
             } => {
-                let conditional = condition.value.evaluate(environment)?;
+                let conditional = condition.evaluate(environment)?;
                 if conditional.is_truthy() {
                     then_.value.execute(environment)?;
                 } else if let Some(else_) = else_ {
@@ -56,7 +56,7 @@ impl Execute for Statement {
                 }
             }
             Statement::While { condition, body } => {
-                while condition.value.evaluate(environment)?.is_truthy() {
+                while condition.evaluate(environment)?.is_truthy() {
                     body.value.execute(environment)?;
                 }
             }
@@ -71,11 +71,11 @@ impl Execute for Statement {
                 // mimick the for loop using while
                 init.value.execute(environment)?;
                 while let Some(cond) = conditional
-                    && cond.value.evaluate(environment)?.is_truthy()
+                    && cond.evaluate(environment)?.is_truthy()
                 {
                     statement.value.execute(environment)?;
                     if let Some(increment) = increment {
-                        increment.value.evaluate(environment)?;
+                        increment.evaluate(environment)?;
                     }
                 }
             }
