@@ -35,7 +35,7 @@ pub enum Expr {
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
-    Variable { variable: Spanned<Variable> },
+    Variable { variable: crate::Spanned<Variable> },
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
     /// An assignment expression
@@ -52,7 +52,7 @@ impl std::fmt::Display for Expr {
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Variable { variable } => write!(f, "{}", variable.inner),
+            Expr::Variable { variable } => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
@@ -78,7 +78,9 @@ impl Expr {
     }
 
     pub fn ident(variable: Spanned<Variable>) -> Self {
-        Self::Variable { variable }
+        Self::Variable {
+            variable: variable.into(),
+        }
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {
