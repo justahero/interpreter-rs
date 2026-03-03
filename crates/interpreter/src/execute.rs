@@ -56,27 +56,27 @@ impl Execute for Statement {
                     else_.value.execute(environment)?;
                 }
             }
-            Statement::While(conditional, statement) => {
-                while conditional.value.evaluate(environment)?.is_truthy() {
-                    statement.value.execute(environment)?;
+            Statement::While { condition, body } => {
+                while condition.value.evaluate(environment)?.is_truthy() {
+                    body.value.execute(environment)?;
                 }
             }
             Statement::For(for_stmt) => {
                 let ForLoopStmt {
                     init,
-                    conditional,
+                    condition: conditional,
                     increment,
                     statement,
                 } = for_stmt.as_ref();
 
                 // mimick the for loop using while
-                init.inner.execute(environment)?;
+                init.value.execute(environment)?;
                 while let Some(cond) = conditional
-                    && cond.inner.evaluate(environment)?.is_truthy()
+                    && cond.value.evaluate(environment)?.is_truthy()
                 {
-                    statement.inner.execute(environment)?;
+                    statement.value.execute(environment)?;
                     if let Some(increment) = increment {
-                        increment.inner.evaluate(environment)?;
+                        increment.value.evaluate(environment)?;
                     }
                 }
             }

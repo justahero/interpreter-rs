@@ -16,26 +16,26 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct ForLoopStmt {
     /// Variable initializer
-    pub init: ChumskySpanned<Statement>,
+    pub init: Spanned<Statement>,
     /// Conditional expression
-    pub conditional: Option<ChumskySpanned<Expr>>,
+    pub condition: Option<Spanned<Expr>>,
     /// Update expression, e.g. increment
-    pub increment: Option<ChumskySpanned<Expr>>,
+    pub increment: Option<Spanned<Expr>>,
     /// The statement to execute
-    pub statement: ChumskySpanned<Statement>,
+    pub statement: Spanned<Statement>,
 }
 
 impl ForLoopStmt {
     pub fn new(
-        init: ChumskySpanned<Statement>,
-        conditional: Option<ChumskySpanned<Expr>>,
-        update: Option<ChumskySpanned<Expr>>,
-        statement: ChumskySpanned<Statement>,
+        init: Spanned<Statement>,
+        condition: Option<Spanned<Expr>>,
+        increment: Option<Spanned<Expr>>,
+        statement: Spanned<Statement>,
     ) -> Self {
         Self {
             init,
-            conditional,
-            increment: update,
+            condition,
+            increment,
             statement,
         }
     }
@@ -65,7 +65,10 @@ pub enum Statement {
         else_: Option<Box<Spanned<Self>>>,
     },
     /// While loop statement
-    While(Spanned<Expr>, Box<Spanned<Self>>),
+    While {
+        condition: Spanned<Expr>,
+        body: Box<Spanned<Self>>,
+    },
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
@@ -125,21 +128,24 @@ impl Statement {
         }
     }
 
-    pub fn while_loop(expr: ChumskySpanned<Expr>, statement: ChumskySpanned<Statement>) -> Self {
-        Self::While(expr.into(), Box::new(statement.into()))
+    pub fn while_loop(condition: ChumskySpanned<Expr>, body: ChumskySpanned<Self>) -> Self {
+        Self::While {
+            condition: condition.into(),
+            body: Box::new(body.into()),
+        }
     }
 
     pub fn for_loop(
         init: ChumskySpanned<Self>,
-        conditional: Option<ChumskySpanned<Expr>>,
-        update: Option<ChumskySpanned<Expr>>,
+        condition: Option<ChumskySpanned<Expr>>,
+        increment: Option<ChumskySpanned<Expr>>,
         statement: ChumskySpanned<Self>,
     ) -> Self {
         Self::For(Box::new(ForLoopStmt::new(
-            init,
-            conditional,
-            update,
-            statement,
+            init.into(),
+            condition.map(From::from),
+            increment.map(From::from),
+            statement.into(),
         )))
     }
 }
