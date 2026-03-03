@@ -1,6 +1,4 @@
-use chumsky::span::Spanned;
-
-use crate::Expr;
+use crate::{Expr, Spanned};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupExpr {
@@ -9,7 +7,7 @@ pub struct GroupExpr {
 
 impl std::fmt::Display for GroupExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "({})", self.expr.inner)
+        write!(f, "({})", self.expr)
     }
 }
 

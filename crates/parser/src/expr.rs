@@ -82,7 +82,7 @@ impl Expr {
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {
-        Self::Group(Box::new(GroupExpr::new(expr)))
+        Self::Group(Box::new(GroupExpr::new(expr.into())))
     }
 
     pub fn assignment(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {

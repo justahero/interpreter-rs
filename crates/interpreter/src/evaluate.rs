@@ -54,7 +54,7 @@ impl Evaluate for Expr {
 impl Evaluate for GroupExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
-        expr.inner.evaluate(environment)
+        expr.value.evaluate(environment)
     }
 }
 
