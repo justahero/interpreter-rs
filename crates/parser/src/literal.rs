@@ -98,7 +98,8 @@ where
         let parentheses = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
+            .map(Expr::group)
+            .spanned();
 
         primary.or(parentheses)
     })
