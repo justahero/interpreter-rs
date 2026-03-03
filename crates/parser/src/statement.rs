@@ -9,9 +9,9 @@ use chumsky::{
 };
 use ci_scanner::Token;
 
-use crate::literal::ident;
-use crate::parser::program_parser;
-use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
+use crate::{
+    Expr, Spanned, Variable, declaration::var_declaration, literal::ident, parser::expression,
+};
 
 #[derive(Debug, Clone)]
 pub struct ForLoopStmt {
@@ -46,9 +46,9 @@ pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
     /// A print statement, e.g. `print "Hello";`
-    Print(crate::Spanned<Expr>),
+    Print(Spanned<Expr>),
     /// A return statement, e.g. `return 1;`
-    Return(Option<crate::Spanned<Expr>>),
+    Return(Option<Spanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(ChumskySpanned<Expr>),
     /// A variable declaration.
@@ -109,7 +109,7 @@ impl Statement {
 ///
 /// Grammar rule: `exprStmt → expression ";" ;`
 pub fn expression_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -124,7 +124,7 @@ where
 ///
 /// Grammar rule: `printStmt → "print" expression ";" ;`
 pub fn print_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -140,7 +140,7 @@ where
 ///
 /// Grammar rule: `returnStmt → "return" expression? ";" ;`
 pub fn return_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -162,7 +162,7 @@ where
 /// * https://github.com/zesterer/chumsky/issues/922
 /// * https://github.com/zesterer/chumsky/discussions/575
 pub fn statement<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {

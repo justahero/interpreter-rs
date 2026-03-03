@@ -1,4 +1,11 @@
-use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    prelude::*,
+    span::{SimpleSpan, Spanned as ChumskySpanned},
+};
 use ci_scanner::{Scanner, Token};
 
 use crate::{
@@ -14,7 +21,7 @@ use crate::{
 ///            | equality ;
 ///
 pub fn expression<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -23,7 +30,8 @@ where
 
 /// Implements the program parser, parses statements
 pub fn program_parser<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Vec<Spanned<Statement>>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, Vec<ChumskySpanned<Statement>>, extra::Err<Rich<'tokens, Token>>>
++ Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
