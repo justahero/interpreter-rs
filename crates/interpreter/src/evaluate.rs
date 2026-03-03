@@ -64,15 +64,14 @@ impl Evaluate for GroupExpr {
 impl Evaluate for UnaryExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
-        let value = right.inner.evaluate(environment)?;
+        let value = right.value.evaluate(environment)?;
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
-                _ => Err(TypeMismatchError::new(
-                    "Number",
-                    Spanned::new(value, right.span.into_range()),
-                )
-                .into()),
+                _ => Err(
+                    TypeMismatchError::new("Number", Spanned::new(value, right.span.clone()))
+                        .into(),
+                ),
             },
             UnaryOp::Bang => Ok(Value::Bool(!value.is_truthy())),
         }
@@ -86,8 +85,8 @@ impl Evaluate for BinaryExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
-        let lhs = left.inner.evaluate(environment)?;
-        let rhs = right.inner.evaluate(environment)?;
+        let lhs = left.value.evaluate(environment)?;
+        let rhs = right.value.evaluate(environment)?;
 
         let value = match (op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
@@ -105,8 +104,8 @@ impl Evaluate for BinaryExpr {
             (BinaryOp::Less, Value::Number(l), Value::Number(r)) => Value::Bool(l < r),
             (BinaryOp::LessEqual, Value::Number(l), Value::Number(r)) => Value::Bool(l <= r),
             _ => {
-                let lhs = Spanned::new(lhs, left.span.into_range());
-                let rhs = Spanned::new(rhs, right.span.into_range());
+                let lhs = Spanned::new(lhs, left.span.clone());
+                let rhs = Spanned::new(rhs, right.span.clone());
                 return Err(BinaryOpMismatchError::new(lhs, *op, rhs).into());
             }
         };
@@ -118,12 +117,12 @@ impl Evaluate for BinaryExpr {
 impl Evaluate for LogicalExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { lhs, op, rhs } = self;
-        let left = lhs.inner.evaluate(environment)?;
+        let left = lhs.value.evaluate(environment)?;
 
         match op {
             LogicalOp::And if left.is_truthy() => Ok(left),
             LogicalOp::Or if !left.is_truthy() => Ok(left),
-            _ => rhs.inner.evaluate(environment),
+            _ => rhs.value.evaluate(environment),
         }
     }
 }
@@ -151,19 +150,15 @@ impl Evaluate for FnCallExpr {
             Ok(Value::Callable(callable)) => {
                 if callable.arity() != arguments.len() {
                     return Err(FunctionArgumentsError::new(
-                        callee.clone().into(),
-                        arguments
-                            .iter()
-                            .cloned()
-                            .map(|arg| arg.into())
-                            .collect::<Vec<_>>(),
+                        callee.clone(),
+                        arguments.to_vec(),
                         callable.arity(),
                     ))?;
                 }
 
                 let arguments = arguments
                     .iter()
-                    .map(|arg| arg.inner.evaluate(environment))
+                    .map(|arg| arg.value.evaluate(environment))
                     .collect::<Result<Vec<_>, _>>()?;
 
                 match callable.call(&arguments, environment) {
@@ -171,7 +166,7 @@ impl Evaluate for FnCallExpr {
                     x => x,
                 }
             }
-            _ => Err(CallableError::NotFound(callee.clone().into()).into()),
+            _ => Err(CallableError::NotFound(callee.clone()).into()),
         }
     }
 }

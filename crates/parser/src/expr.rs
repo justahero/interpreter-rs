@@ -62,15 +62,15 @@ impl std::fmt::Display for Expr {
 
 impl Expr {
     pub fn unary(op: UnaryOp, rhs: Spanned<Expr>) -> Self {
-        Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
+        Self::Unary(Box::new(UnaryExpr::new(op, rhs.into())))
     }
 
     pub fn binary(lhs: Spanned<Expr>, op: BinaryOp, rhs: Spanned<Expr>) -> Self {
-        Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
+        Self::Binary(Box::new(BinaryExpr::new(lhs.into(), op, rhs.into())))
     }
 
     pub fn logical(lhs: Spanned<Expr>, op: LogicalOp, rhs: Spanned<Expr>) -> Self {
-        Self::Logical(Box::new(LogicalExpr::new(lhs, op, rhs)))
+        Self::Logical(Box::new(LogicalExpr::new(lhs.into(), op, rhs.into())))
     }
 
     pub fn number(value: f64) -> Self {
@@ -90,9 +90,12 @@ impl Expr {
     }
 
     pub fn call(callee: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
-        Self::FnCall(Box::new(FnCallExpr::new(
-            callee,
-            arguments.unwrap_or_default(),
-        )))
+        let arguments = arguments
+            .unwrap_or_default()
+            .into_iter()
+            .map(|arg| arg.into())
+            .collect::<Vec<_>>();
+
+        Self::FnCall(Box::new(FnCallExpr::new(callee.into(), arguments)))
     }
 }
