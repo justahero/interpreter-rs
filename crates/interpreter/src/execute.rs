@@ -6,7 +6,7 @@ use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxF
 
 /// Trait to execute statements.
 pub trait Execute {
-    /// Executes a statemnt, does not produce a value.
+    /// Executes a statemnt.
     fn execute(&self, environment: &mut Environment) -> Result<Value, RuntimeError>;
 }
 
@@ -80,7 +80,6 @@ impl Execute for Statement {
                     }
                 }
             }
-            // TODO: pass in the current environment to the function as closure
             Statement::FunDeclaration(ident, parameters, block) => {
                 let name = Spanned::new(ident.to_string(), ident.span.clone());
                 let parameters = parameters.to_vec();
