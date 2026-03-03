@@ -1,4 +1,7 @@
-use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
+use crate::Spanned;
+use chumsky::{
+    Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
+};
 use ci_scanner::Token;
 
 use crate::{Expr, Variable, binary::equality, literal::ident};
@@ -19,7 +22,7 @@ impl AssignmentExpr {
 
 impl std::fmt::Display for AssignmentExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} = {}", self.variable.inner, self.rhs.inner)
+        write!(f, "{} = {}", self.variable, self.rhs)
     }
 }
 
@@ -27,7 +30,7 @@ impl std::fmt::Display for AssignmentExpr {
 ///
 /// Grammar rule: `expression = assignment`
 pub fn assignment<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {

@@ -86,7 +86,7 @@ impl Expr {
     }
 
     pub fn assignment(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
-        Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
+        Self::Assignment(Box::new(AssignmentExpr::new(variable.into(), rhs.into())))
     }
 
     pub fn call(callee: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {

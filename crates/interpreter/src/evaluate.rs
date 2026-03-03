@@ -131,10 +131,10 @@ impl Evaluate for AssignmentExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { variable, rhs } = self;
 
-        let value = rhs.inner.evaluate(environment)?;
+        let value = rhs.value.evaluate(environment)?;
         environment
-            .assign(&variable.inner, value.clone())
-            .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into()))?;
+            .assign(&variable.value, value.clone())
+            .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
         Ok(value)
     }
 }
