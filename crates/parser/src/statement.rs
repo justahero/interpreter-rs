@@ -1,17 +1,24 @@
 #![allow(unused_imports)]
-use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    prelude::*,
+    span::{SimpleSpan, Spanned as ChumskySpanned},
+};
 use ci_scanner::Token;
 
-use crate::literal::ident;
-use crate::parser::program_parser;
-use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
+use crate::{
+    Expr, Spanned, Variable, declaration::var_declaration, literal::ident, parser::expression,
+};
 
 #[derive(Debug, Clone)]
 pub struct ForLoopStmt {
     /// Variable initializer
     pub init: Spanned<Statement>,
     /// Conditional expression
-    pub conditional: Option<Spanned<Expr>>,
+    pub condition: Option<Spanned<Expr>>,
     /// Update expression, e.g. increment
     pub increment: Option<Spanned<Expr>>,
     /// The statement to execute
@@ -21,14 +28,14 @@ pub struct ForLoopStmt {
 impl ForLoopStmt {
     pub fn new(
         init: Spanned<Statement>,
-        conditional: Option<Spanned<Expr>>,
-        update: Option<Spanned<Expr>>,
+        condition: Option<Spanned<Expr>>,
+        increment: Option<Spanned<Expr>>,
         statement: Spanned<Statement>,
     ) -> Self {
         Self {
             init,
-            conditional,
-            increment: update,
+            condition,
+            increment,
             statement,
         }
     }
@@ -45,17 +52,23 @@ pub enum Statement {
     /// An expression statement, e.g. `(1 * 2);`
     Expression(Spanned<Expr>),
     /// A variable declaration.
-    VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
+    VarDeclaration {
+        variable: Spanned<Variable>,
+        initializer: Option<Spanned<Expr>>,
+    },
     /// Block statement.
     Block(Vec<Spanned<Self>>),
     /// If-Then-Else-block statement
-    If(
-        Spanned<Expr>,
-        Box<Spanned<Self>>,
-        Option<Box<Spanned<Self>>>,
-    ),
+    If {
+        condition: Spanned<Expr>,
+        then_: Box<Spanned<Self>>,
+        else_: Option<Box<Spanned<Self>>>,
+    },
     /// While loop statement
-    While(Spanned<Expr>, Box<Spanned<Self>>),
+    While {
+        condition: Spanned<Expr>,
+        body: Box<Spanned<Self>>,
+    },
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
@@ -67,25 +80,72 @@ pub enum Statement {
 }
 
 impl Statement {
-    pub fn print(expr: Spanned<Expr>) -> Self {
-        Self::Print(expr)
+    pub fn print(expr: ChumskySpanned<Expr>) -> Self {
+        Self::Print(expr.into())
     }
 
-    pub fn while_loop(expr: Spanned<Expr>, statement: Spanned<Statement>) -> Self {
-        Self::While(expr, Box::new(statement))
+    pub fn r#return(expr: Option<ChumskySpanned<Expr>>) -> Self {
+        Self::Return(expr.map(From::from))
+    }
+
+    pub fn expression(expr: ChumskySpanned<Expr>) -> Self {
+        Self::Expression(expr.into())
+    }
+
+    pub fn var_decl(
+        variable: ChumskySpanned<Variable>,
+        initializer: Option<ChumskySpanned<Expr>>,
+    ) -> Self {
+        Self::VarDeclaration {
+            variable: variable.into(),
+            initializer: initializer.map(|init| init.into()),
+        }
+    }
+
+    pub fn fun_decl(
+        ident: ChumskySpanned<Variable>,
+        arguments: Vec<ChumskySpanned<Variable>>,
+        block: ChumskySpanned<Statement>,
+    ) -> Self {
+        let arguments = arguments.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::FunDeclaration(ident.into(), arguments, Box::new(block.into()))
+    }
+
+    pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
+        let statements = statements.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::Block(statements)
+    }
+
+    pub fn if_branch(
+        condition: ChumskySpanned<Expr>,
+        then_: ChumskySpanned<Self>,
+        else_: Option<ChumskySpanned<Self>>,
+    ) -> Self {
+        Self::If {
+            condition: condition.into(),
+            then_: Box::new(then_.into()),
+            else_: else_.map(|e| Box::new(e.into())),
+        }
+    }
+
+    pub fn while_loop(condition: ChumskySpanned<Expr>, body: ChumskySpanned<Self>) -> Self {
+        Self::While {
+            condition: condition.into(),
+            body: Box::new(body.into()),
+        }
     }
 
     pub fn for_loop(
-        init: Spanned<Self>,
-        conditional: Option<Spanned<Expr>>,
-        update: Option<Spanned<Expr>>,
-        statement: Spanned<Self>,
+        init: ChumskySpanned<Self>,
+        condition: Option<ChumskySpanned<Expr>>,
+        increment: Option<ChumskySpanned<Expr>>,
+        statement: ChumskySpanned<Self>,
     ) -> Self {
         Self::For(Box::new(ForLoopStmt::new(
-            init,
-            conditional,
-            update,
-            statement,
+            init.into(),
+            condition.map(From::from),
+            increment.map(From::from),
+            statement.into(),
         )))
     }
 }
@@ -94,13 +154,14 @@ impl Statement {
 ///
 /// Grammar rule: `exprStmt → expression ";" ;`
 pub fn expression_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     expression()
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::Expression(expr).with_span(e.span()))
+        .map(Statement::expression)
+        .spanned()
         .labelled("expression")
 }
 
@@ -108,14 +169,15 @@ where
 ///
 /// Grammar rule: `printStmt → "print" expression ";" ;`
 pub fn print_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     just(Token::PrintKw)
         .ignore_then(expression())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::print(expr).with_span(e.span()))
+        .map(Statement::print)
+        .spanned()
         .labelled("print")
 }
 
@@ -123,14 +185,16 @@ where
 ///
 /// Grammar rule: `returnStmt → "return" expression? ";" ;`
 pub fn return_stmt<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     just(Token::ReturnKw)
         .ignore_then(expression().or_not())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::Return(expr).with_span(e.span()))
+        .map(Statement::r#return)
+        .spanned()
+        .labelled("return")
 }
 
 /// Parses a statement.
@@ -143,7 +207,7 @@ where
 /// * https://github.com/zesterer/chumsky/issues/922
 /// * https://github.com/zesterer/chumsky/discussions/575
 pub fn statement<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -166,7 +230,7 @@ where
                 .repeated()
                 .collect::<Vec<_>>()
                 .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
-                .map_with(|statements, e| Statement::Block(statements).with_span(e.span()))
+                .map_with(|statements, e| Statement::block(statements).with_span(e.span()))
                 .labelled("block");
 
             // statement rule
@@ -199,14 +263,9 @@ where
                 just(Token::IfKw)
                     .ignore_then(parentheses.clone())
                     .then(statement.clone())
-                    .then(
-                        just(Token::ElseKw)
-                            .ignore_then(statement.clone())
-                            .or_not()
-                            .map(|stmt| stmt.map(Box::new)),
-                    )
+                    .then(just(Token::ElseKw).ignore_then(statement.clone()).or_not())
                     .map_with(|((expr, then_stmt), else_stmt), e| {
-                        Statement::If(expr, Box::new(then_stmt), else_stmt).with_span(e.span())
+                        Statement::if_branch(expr, then_stmt, else_stmt).with_span(e.span())
                     })
                     .labelled("if")
             });
@@ -233,8 +292,7 @@ where
                     .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
                     .then(block.clone())
                     .map_with(|((ident, statements), block), e| {
-                        Statement::FunDeclaration(ident, statements, Box::new(block))
-                            .with_span(e.span())
+                        Statement::fun_decl(ident, statements, block).with_span(e.span())
                     })
             });
 

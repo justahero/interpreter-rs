@@ -35,7 +35,7 @@ pub enum Expr {
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
-    Variable { variable: Spanned<Variable> },
+    Variable { variable: crate::Spanned<Variable> },
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
     /// An assignment expression
@@ -52,7 +52,7 @@ impl std::fmt::Display for Expr {
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Variable { variable } => write!(f, "{}", variable.inner),
+            Expr::Variable { variable } => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
@@ -62,15 +62,15 @@ impl std::fmt::Display for Expr {
 
 impl Expr {
     pub fn unary(op: UnaryOp, rhs: Spanned<Expr>) -> Self {
-        Self::Unary(Box::new(UnaryExpr::new(op, rhs)))
+        Self::Unary(Box::new(UnaryExpr::new(op, rhs.into())))
     }
 
     pub fn binary(lhs: Spanned<Expr>, op: BinaryOp, rhs: Spanned<Expr>) -> Self {
-        Self::Binary(Box::new(BinaryExpr::new(lhs, op, rhs)))
+        Self::Binary(Box::new(BinaryExpr::new(lhs.into(), op, rhs.into())))
     }
 
     pub fn logical(lhs: Spanned<Expr>, op: LogicalOp, rhs: Spanned<Expr>) -> Self {
-        Self::Logical(Box::new(LogicalExpr::new(lhs, op, rhs)))
+        Self::Logical(Box::new(LogicalExpr::new(lhs.into(), op, rhs.into())))
     }
 
     pub fn number(value: f64) -> Self {
@@ -78,21 +78,26 @@ impl Expr {
     }
 
     pub fn ident(variable: Spanned<Variable>) -> Self {
-        Self::Variable { variable }
+        Self::Variable {
+            variable: variable.into(),
+        }
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {
-        Self::Group(Box::new(GroupExpr::new(expr)))
+        Self::Group(Box::new(GroupExpr::new(expr.into())))
     }
 
     pub fn assignment(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
-        Self::Assignment(Box::new(AssignmentExpr::new(variable, rhs)))
+        Self::Assignment(Box::new(AssignmentExpr::new(variable.into(), rhs.into())))
     }
 
     pub fn call(callee: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
-        Self::FnCall(Box::new(FnCallExpr::new(
-            callee,
-            arguments.unwrap_or_default(),
-        )))
+        let arguments = arguments
+            .unwrap_or_default()
+            .into_iter()
+            .map(|arg| arg.into())
+            .collect::<Vec<_>>();
+
+        Self::FnCall(Box::new(FnCallExpr::new(callee.into(), arguments)))
     }
 }

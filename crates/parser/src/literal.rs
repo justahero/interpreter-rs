@@ -5,7 +5,7 @@ use chumsky::{
     input::ValueInput,
     prelude::*,
     select,
-    span::{SimpleSpan, SpanWrap, Spanned},
+    span::{SimpleSpan, Spanned as ChumskySpanned},
 };
 use ci_scanner::Token;
 
@@ -57,7 +57,7 @@ impl std::fmt::Display for Literal {
 ///
 /// Grammar rule: `NUMBER | STRING | "true" | "false" | "nil" ;`
 pub fn literal<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -74,7 +74,7 @@ where
 
 /// Parses an identifier as variable if found.
 pub fn ident<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Variable>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Variable>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -89,7 +89,7 @@ where
 ///
 /// primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" | IDENTIFIER;
 pub fn primary<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -98,7 +98,8 @@ where
         let parentheses = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
-            .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
+            .map(Expr::group)
+            .spanned();
 
         primary.or(parentheses)
     })

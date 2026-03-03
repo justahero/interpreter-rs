@@ -1,4 +1,6 @@
-use chumsky::{Parser, error::Rich, input::ValueInput, prelude::*};
+use chumsky::{
+    Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
+};
 use ci_scanner::Token;
 
 use crate::{Statement, literal::ident, parser::expression};
@@ -7,7 +9,7 @@ use crate::{Statement, literal::ident, parser::expression};
 ///
 /// Grammar rule: `varDecl → "var" IDENTIFIER ( "=" expression )? ";"`
 pub fn var_declaration<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Statement>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -15,9 +17,7 @@ where
         .ignore_then(ident())
         .then(just(Token::Equal).ignore_then(expression()).or_not())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|(variable, expr), e| {
-            Statement::VarDeclaration(variable, expr).with_span(e.span())
-        })
+        .map_with(|(variable, expr), e| Statement::var_decl(variable, expr).with_span(e.span()))
 }
 
 #[cfg(test)]

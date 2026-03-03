@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use crate::Spanned;
 use chumsky::{
     Parser,
     error::Rich,
@@ -7,7 +8,7 @@ use chumsky::{
     input::ValueInput,
     pratt::{infix, left, prefix},
     prelude::*,
-    span::SimpleSpan,
+    span::{SimpleSpan, Spanned as ChumskySpanned},
 };
 use ci_scanner::Token;
 
@@ -86,6 +87,7 @@ impl std::fmt::Display for UnaryOp {
     }
 }
 
+/// An unary expression.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnaryExpr {
     pub op: UnaryOp,
@@ -100,7 +102,7 @@ impl UnaryExpr {
 
 impl std::fmt::Display for UnaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}{}", self.op, self.right.inner)
+        write!(f, "{}{}", self.op, self.right)
     }
 }
 
@@ -123,10 +125,10 @@ impl std::fmt::Display for FnCallExpr {
         let args = self
             .arguments
             .iter()
-            .map(|arg| arg.inner.to_string())
+            .map(|arg| arg.to_string())
             .collect::<Vec<_>>()
             .join(",");
-        write!(f, "{}({})", self.callee.inner, args)
+        write!(f, "{}({})", self.callee, args)
     }
 }
 
@@ -162,7 +164,7 @@ impl LogicalExpr {
 
 impl std::fmt::Display for LogicalExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} {} {}", self.lhs.inner, self.op, self.rhs.inner)
+        write!(f, "{} {} {}", self.lhs, self.op, self.rhs)
     }
 }
 
@@ -186,7 +188,7 @@ const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 ///
 /// TODO: find better parser name
 pub fn equality<'tokens, I>()
--> impl chumsky::Parser<'tokens, I, Spanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
+-> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
@@ -274,6 +276,7 @@ where
     })
 }
 
+/// A binary expression with left and right hand side expressions.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BinaryExpr {
     pub left: Spanned<Expr>,
@@ -289,7 +292,7 @@ impl BinaryExpr {
 
 impl std::fmt::Display for BinaryExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "({} {} {})", self.left.inner, self.op, self.right.inner)
+        write!(f, "({} {} {})", self.left, self.op, self.right)
     }
 }
 
