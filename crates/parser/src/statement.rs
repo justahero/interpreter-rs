@@ -48,7 +48,7 @@ pub enum Statement {
     /// A print statement, e.g. `print "Hello";`
     Print(crate::Spanned<Expr>),
     /// A return statement, e.g. `return 1;`
-    Return(Option<ChumskySpanned<Expr>>),
+    Return(Option<crate::Spanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
     Expression(ChumskySpanned<Expr>),
     /// A variable declaration.
@@ -76,6 +76,14 @@ pub enum Statement {
 impl Statement {
     pub fn print(expr: ChumskySpanned<Expr>) -> Self {
         Self::Print(expr.into())
+    }
+
+    pub fn r#return(expr: Option<ChumskySpanned<Expr>>) -> Self {
+        Self::Return(expr.map(From::from))
+    }
+
+    pub fn expression(expr: ChumskySpanned<Expr>) -> Self {
+        Self::Expression(expr.into())
     }
 
     pub fn while_loop(expr: ChumskySpanned<Expr>, statement: ChumskySpanned<Statement>) -> Self {
@@ -107,7 +115,8 @@ where
 {
     expression()
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::Expression(expr).with_span(e.span()))
+        .map(Statement::expression)
+        .spanned()
         .labelled("expression")
 }
 
@@ -122,7 +131,8 @@ where
     just(Token::PrintKw)
         .ignore_then(expression())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::print(expr).with_span(e.span()))
+        .map(Statement::print)
+        .spanned()
         .labelled("print")
 }
 
@@ -137,7 +147,9 @@ where
     just(Token::ReturnKw)
         .ignore_then(expression().or_not())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|expr, e| Statement::Return(expr).with_span(e.span()))
+        .map(Statement::r#return)
+        .spanned()
+        .labelled("return")
 }
 
 /// Parses a statement.
