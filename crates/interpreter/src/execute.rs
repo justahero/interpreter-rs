@@ -25,33 +25,40 @@ impl Execute for Statement {
                 }
             }
             Statement::Expression(expr) => {
-                expr.inner.evaluate(environment)?;
+                expr.value.evaluate(environment)?;
             }
-            Statement::VarDeclaration(variable, expr) => {
-                let value = match expr {
-                    Some(expr) => Some(expr.inner.evaluate(environment)?),
+            Statement::VarDeclaration {
+                variable,
+                initializer,
+            } => {
+                let value = match initializer {
+                    Some(expr) => Some(expr.value.evaluate(environment)?),
                     None => None,
                 };
-                environment.define(&variable.inner, value);
+                environment.define(&variable.value, value);
             }
             Statement::Block(statements) => {
                 let mut environment =
                     Environment::local(Arc::new(RwLock::new(environment.clone())));
                 for statement in statements {
-                    statement.inner.execute(&mut environment)?;
+                    statement.value.execute(&mut environment)?;
                 }
             }
-            Statement::If(conditional, then_, else_) => {
-                let conditional = conditional.inner.evaluate(environment)?;
+            Statement::If {
+                condition,
+                then_,
+                else_,
+            } => {
+                let conditional = condition.value.evaluate(environment)?;
                 if conditional.is_truthy() {
-                    then_.inner.execute(environment)?;
+                    then_.value.execute(environment)?;
                 } else if let Some(else_) = else_ {
-                    else_.inner.execute(environment)?;
+                    else_.value.execute(environment)?;
                 }
             }
             Statement::While(conditional, statement) => {
-                while conditional.inner.evaluate(environment)?.is_truthy() {
-                    statement.inner.execute(environment)?;
+                while conditional.value.evaluate(environment)?.is_truthy() {
+                    statement.value.execute(environment)?;
                 }
             }
             Statement::For(for_stmt) => {
@@ -75,12 +82,9 @@ impl Execute for Statement {
             }
             // TODO: pass in the current environment to the function as closure
             Statement::FunDeclaration(ident, parameters, block) => {
-                let name = Spanned::new(ident.to_string(), ident.span.into());
-                let parameters = parameters
-                    .iter()
-                    .map(|param| param.clone().into())
-                    .collect::<Vec<_>>();
-                let block = block.as_ref().clone().into();
+                let name = Spanned::new(ident.to_string(), ident.span.clone());
+                let parameters = parameters.to_vec();
+                let block = block.as_ref().clone();
 
                 let function = Box::new(LoxFunction::new(
                     name,
@@ -88,7 +92,7 @@ impl Execute for Statement {
                     block,
                     Arc::new(RwLock::new(environment.clone())),
                 ));
-                environment.define(ident.inner.to_string(), Some(Value::callable(function)));
+                environment.define(ident.to_string(), Some(Value::callable(function)));
             }
         }
         Ok(Value::Nil)

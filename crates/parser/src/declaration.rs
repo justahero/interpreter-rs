@@ -17,9 +17,7 @@ where
         .ignore_then(ident())
         .then(just(Token::Equal).ignore_then(expression()).or_not())
         .then_ignore(just(Token::Semicolon))
-        .map_with(|(variable, expr), e| {
-            Statement::VarDeclaration(variable, expr).with_span(e.span())
-        })
+        .map_with(|(variable, expr), e| Statement::var_decl(variable, expr).with_span(e.span()))
 }
 
 #[cfg(test)]

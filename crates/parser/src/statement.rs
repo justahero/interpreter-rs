@@ -50,26 +50,29 @@ pub enum Statement {
     /// A return statement, e.g. `return 1;`
     Return(Option<Spanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
-    Expression(ChumskySpanned<Expr>),
+    Expression(Spanned<Expr>),
     /// A variable declaration.
-    VarDeclaration(ChumskySpanned<Variable>, Option<ChumskySpanned<Expr>>),
+    VarDeclaration {
+        variable: Spanned<Variable>,
+        initializer: Option<Spanned<Expr>>,
+    },
     /// Block statement.
-    Block(Vec<ChumskySpanned<Self>>),
+    Block(Vec<Spanned<Self>>),
     /// If-Then-Else-block statement
-    If(
-        ChumskySpanned<Expr>,
-        Box<ChumskySpanned<Self>>,
-        Option<Box<ChumskySpanned<Self>>>,
-    ),
+    If {
+        condition: Spanned<Expr>,
+        then_: Box<Spanned<Self>>,
+        else_: Option<Box<Spanned<Self>>>,
+    },
     /// While loop statement
-    While(ChumskySpanned<Expr>, Box<ChumskySpanned<Self>>),
+    While(Spanned<Expr>, Box<Spanned<Self>>),
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
     FunDeclaration(
-        ChumskySpanned<Variable>,
-        Vec<ChumskySpanned<Variable>>,
-        Box<ChumskySpanned<Statement>>,
+        Spanned<Variable>,
+        Vec<Spanned<Variable>>,
+        Box<Spanned<Statement>>,
     ),
 }
 
@@ -86,8 +89,44 @@ impl Statement {
         Self::Expression(expr.into())
     }
 
+    pub fn var_decl(
+        variable: ChumskySpanned<Variable>,
+        initializer: Option<ChumskySpanned<Expr>>,
+    ) -> Self {
+        Self::VarDeclaration {
+            variable: variable.into(),
+            initializer: initializer.map(|init| init.into()),
+        }
+    }
+
+    pub fn fun_decl(
+        ident: ChumskySpanned<Variable>,
+        arguments: Vec<ChumskySpanned<Variable>>,
+        block: ChumskySpanned<Statement>,
+    ) -> Self {
+        let arguments = arguments.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::FunDeclaration(ident.into(), arguments, Box::new(block.into()))
+    }
+
+    pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
+        let statements = statements.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::Block(statements)
+    }
+
+    pub fn if_branch(
+        condition: ChumskySpanned<Expr>,
+        then_: ChumskySpanned<Self>,
+        else_: Option<ChumskySpanned<Self>>,
+    ) -> Self {
+        Self::If {
+            condition: condition.into(),
+            then_: Box::new(then_.into()),
+            else_: else_.map(|e| Box::new(e.into())),
+        }
+    }
+
     pub fn while_loop(expr: ChumskySpanned<Expr>, statement: ChumskySpanned<Statement>) -> Self {
-        Self::While(expr, Box::new(statement))
+        Self::While(expr.into(), Box::new(statement.into()))
     }
 
     pub fn for_loop(
@@ -185,7 +224,7 @@ where
                 .repeated()
                 .collect::<Vec<_>>()
                 .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
-                .map_with(|statements, e| Statement::Block(statements).with_span(e.span()))
+                .map_with(|statements, e| Statement::block(statements).with_span(e.span()))
                 .labelled("block");
 
             // statement rule
@@ -218,14 +257,9 @@ where
                 just(Token::IfKw)
                     .ignore_then(parentheses.clone())
                     .then(statement.clone())
-                    .then(
-                        just(Token::ElseKw)
-                            .ignore_then(statement.clone())
-                            .or_not()
-                            .map(|stmt| stmt.map(Box::new)),
-                    )
+                    .then(just(Token::ElseKw).ignore_then(statement.clone()).or_not())
                     .map_with(|((expr, then_stmt), else_stmt), e| {
-                        Statement::If(expr, Box::new(then_stmt), else_stmt).with_span(e.span())
+                        Statement::if_branch(expr, then_stmt, else_stmt).with_span(e.span())
                     })
                     .labelled("if")
             });
@@ -252,8 +286,7 @@ where
                     .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
                     .then(block.clone())
                     .map_with(|((ident, statements), block), e| {
-                        Statement::FunDeclaration(ident, statements, Box::new(block))
-                            .with_span(e.span())
+                        Statement::fun_decl(ident, statements, block).with_span(e.span())
                     })
             });
 

@@ -41,7 +41,7 @@ impl Evaluate for Expr {
             Expr::Logical(expr) => expr.evaluate(environment),
             Expr::Variable { variable } => environment
                 .get(&variable.to_string())
-                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone().into())),
+                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone())),
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
