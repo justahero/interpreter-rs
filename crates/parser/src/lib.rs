@@ -7,7 +7,10 @@ mod literal;
 mod parser;
 mod statement;
 
-use std::ops::Range;
+use std::{
+    ops::Range,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use chumsky::error::Rich;
 use ci_scanner::Token;
@@ -25,16 +28,35 @@ pub type Span = chumsky::span::SimpleSpan;
 pub type ExprResult<'tokens> = Result<chumsky::span::Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
 pub type StmtResult<'tokens> = Result<chumsky::span::Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
 
-/// Type alias to group type with span.
-#[derive(Debug, Clone)]
+/// Type to represent some value with a span.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Spanned<T> {
+    /// The inner value
     pub value: T,
+    /// The span the value covers in the source.
     pub span: std::ops::Range<usize>,
+    /// An internal generated id to identify nodes later.
+    id: usize,
 }
 
 impl<T> Spanned<T> {
     pub fn new(value: T, span: std::ops::Range<usize>) -> Self {
-        Self { value, span }
+        Self {
+            value,
+            span,
+            id: Self::generate_id(),
+        }
+    }
+
+    /// Generates an internal unique id.
+    fn generate_id() -> usize {
+        static COUNTER: AtomicUsize = AtomicUsize::new(1);
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Returns the internal id
+    pub fn id(&self) -> usize {
+        self.id
     }
 }
 
@@ -49,6 +71,12 @@ impl<T> std::ops::Deref for Spanned<T> {
 impl<T> From<chumsky::span::Spanned<T>> for Spanned<T> {
     fn from(spanned: chumsky::span::Spanned<T>) -> Self {
         Self::new(spanned.inner, spanned.span.into_range())
+    }
+}
+
+impl<T: ToString> std::fmt::Display for Spanned<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.value.to_string())
     }
 }
 
