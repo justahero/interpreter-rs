@@ -1,5 +1,12 @@
 #![allow(unused_imports)]
-use chumsky::{Parser, error::Rich, extra, input::ValueInput, prelude::*, span::SimpleSpan};
+use chumsky::{
+    Parser,
+    error::Rich,
+    extra,
+    input::ValueInput,
+    prelude::*,
+    span::{SimpleSpan, Spanned as ChumskySpanned},
+};
 use ci_scanner::Token;
 
 use crate::literal::ident;
@@ -9,21 +16,21 @@ use crate::{Expr, Variable, declaration::var_declaration, parser::expression};
 #[derive(Debug, Clone)]
 pub struct ForLoopStmt {
     /// Variable initializer
-    pub init: Spanned<Statement>,
+    pub init: ChumskySpanned<Statement>,
     /// Conditional expression
-    pub conditional: Option<Spanned<Expr>>,
+    pub conditional: Option<ChumskySpanned<Expr>>,
     /// Update expression, e.g. increment
-    pub increment: Option<Spanned<Expr>>,
+    pub increment: Option<ChumskySpanned<Expr>>,
     /// The statement to execute
-    pub statement: Spanned<Statement>,
+    pub statement: ChumskySpanned<Statement>,
 }
 
 impl ForLoopStmt {
     pub fn new(
-        init: Spanned<Statement>,
-        conditional: Option<Spanned<Expr>>,
-        update: Option<Spanned<Expr>>,
-        statement: Spanned<Statement>,
+        init: ChumskySpanned<Statement>,
+        conditional: Option<ChumskySpanned<Expr>>,
+        update: Option<ChumskySpanned<Expr>>,
+        statement: ChumskySpanned<Statement>,
     ) -> Self {
         Self {
             init,
@@ -39,47 +46,47 @@ pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
     /// A print statement, e.g. `print "Hello";`
-    Print(Spanned<Expr>),
+    Print(crate::Spanned<Expr>),
     /// A return statement, e.g. `return 1;`
-    Return(Option<Spanned<Expr>>),
+    Return(Option<ChumskySpanned<Expr>>),
     /// An expression statement, e.g. `(1 * 2);`
-    Expression(Spanned<Expr>),
+    Expression(ChumskySpanned<Expr>),
     /// A variable declaration.
-    VarDeclaration(Spanned<Variable>, Option<Spanned<Expr>>),
+    VarDeclaration(ChumskySpanned<Variable>, Option<ChumskySpanned<Expr>>),
     /// Block statement.
-    Block(Vec<Spanned<Self>>),
+    Block(Vec<ChumskySpanned<Self>>),
     /// If-Then-Else-block statement
     If(
-        Spanned<Expr>,
-        Box<Spanned<Self>>,
-        Option<Box<Spanned<Self>>>,
+        ChumskySpanned<Expr>,
+        Box<ChumskySpanned<Self>>,
+        Option<Box<ChumskySpanned<Self>>>,
     ),
     /// While loop statement
-    While(Spanned<Expr>, Box<Spanned<Self>>),
+    While(ChumskySpanned<Expr>, Box<ChumskySpanned<Self>>),
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
     FunDeclaration(
-        Spanned<Variable>,
-        Vec<Spanned<Variable>>,
-        Box<Spanned<Statement>>,
+        ChumskySpanned<Variable>,
+        Vec<ChumskySpanned<Variable>>,
+        Box<ChumskySpanned<Statement>>,
     ),
 }
 
 impl Statement {
-    pub fn print(expr: Spanned<Expr>) -> Self {
-        Self::Print(expr)
+    pub fn print(expr: ChumskySpanned<Expr>) -> Self {
+        Self::Print(expr.into())
     }
 
-    pub fn while_loop(expr: Spanned<Expr>, statement: Spanned<Statement>) -> Self {
+    pub fn while_loop(expr: ChumskySpanned<Expr>, statement: ChumskySpanned<Statement>) -> Self {
         Self::While(expr, Box::new(statement))
     }
 
     pub fn for_loop(
-        init: Spanned<Self>,
-        conditional: Option<Spanned<Expr>>,
-        update: Option<Spanned<Expr>>,
-        statement: Spanned<Self>,
+        init: ChumskySpanned<Self>,
+        conditional: Option<ChumskySpanned<Expr>>,
+        update: Option<ChumskySpanned<Expr>>,
+        statement: ChumskySpanned<Self>,
     ) -> Self {
         Self::For(Box::new(ForLoopStmt::new(
             init,

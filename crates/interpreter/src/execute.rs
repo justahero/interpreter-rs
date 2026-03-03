@@ -15,7 +15,7 @@ impl Execute for Statement {
         match self {
             Statement::Dummy => {}
             Statement::Print(expr) => {
-                println!("{}", expr.inner.evaluate(environment)?);
+                println!("{}", expr.value.evaluate(environment)?);
             }
             Statement::Return(expr) => {
                 // Using the same mechanism as implemented in Crafting Interpreters, the `Err` type
