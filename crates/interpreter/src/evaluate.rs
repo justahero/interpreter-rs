@@ -32,9 +32,10 @@ impl Evaluate for Literal {
     }
 }
 
-impl Evaluate for Expr {
+impl Evaluate for Spanned<Expr> {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
-        match self {
+        let Spanned { value, .. } = self;
+        match value {
             Expr::Literal(literal) => literal.evaluate(environment),
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
@@ -54,7 +55,7 @@ impl Evaluate for Expr {
 impl Evaluate for GroupExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
-        expr.value.evaluate(environment)
+        expr.evaluate(environment)
     }
 }
 
@@ -64,7 +65,7 @@ impl Evaluate for GroupExpr {
 impl Evaluate for UnaryExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
-        let value = right.value.evaluate(environment)?;
+        let value = right.evaluate(environment)?;
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
@@ -85,8 +86,8 @@ impl Evaluate for BinaryExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
-        let lhs = left.value.evaluate(environment)?;
-        let rhs = right.value.evaluate(environment)?;
+        let lhs = left.evaluate(environment)?;
+        let rhs = right.evaluate(environment)?;
 
         let value = match (op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
@@ -117,12 +118,12 @@ impl Evaluate for BinaryExpr {
 impl Evaluate for LogicalExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { lhs, op, rhs } = self;
-        let left = lhs.value.evaluate(environment)?;
+        let left = lhs.evaluate(environment)?;
 
         match op {
             LogicalOp::And if left.is_truthy() => Ok(left),
             LogicalOp::Or if !left.is_truthy() => Ok(left),
-            _ => rhs.value.evaluate(environment),
+            _ => rhs.evaluate(environment),
         }
     }
 }
@@ -131,7 +132,7 @@ impl Evaluate for AssignmentExpr {
     fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
         let Self { variable, rhs } = self;
 
-        let value = rhs.value.evaluate(environment)?;
+        let value = rhs.evaluate(environment)?;
         environment
             .assign(&variable.value, value.clone())
             .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
@@ -158,7 +159,7 @@ impl Evaluate for FnCallExpr {
 
                 let arguments = arguments
                     .iter()
-                    .map(|arg| arg.value.evaluate(environment))
+                    .map(|arg| arg.evaluate(environment))
                     .collect::<Result<Vec<_>, _>>()?;
 
                 match callable.call(&arguments, environment) {
@@ -183,7 +184,7 @@ mod tests {
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        expr.value.evaluate(&mut globals)
+        expr.evaluate(&mut globals)
     }
 
     #[test]
