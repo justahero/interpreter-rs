@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    sync::{Arc, PoisonError, RwLock},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use crate::{Value, native::Clock};
@@ -27,7 +27,7 @@ impl<T> From<PoisonError<T>> for EnvironmentError {
 #[derive(Debug, Clone)]
 pub struct Environment {
     /// The parent enclosing environment if set.
-    pub enclosing: Option<Arc<RwLock<Self>>>,
+    pub enclosing: Option<Arc<Mutex<Self>>>,
     /// Holds all variable bindings.
     pub values: HashMap<String, Option<Value>>,
 }
@@ -47,7 +47,7 @@ impl Environment {
     }
 
     /// Creates an Environment with enclosing environment.
-    pub fn local(enclosing: Arc<RwLock<Environment>>) -> Self {
+    pub fn local(enclosing: Arc<Mutex<Environment>>) -> Self {
         Self {
             enclosing: Some(enclosing),
             values: HashMap::new(),
@@ -70,7 +70,7 @@ impl Environment {
         }
 
         match self.enclosing.as_deref() {
-            Some(enclosing) => return enclosing.write()?.assign(name, value),
+            Some(enclosing) => return enclosing.lock()?.assign(name, value),
             None => Err(EnvironmentError::new(key)),
         }
     }
@@ -84,7 +84,7 @@ impl Environment {
         }
 
         match self.enclosing.as_deref() {
-            Some(enclosing) => enclosing.read()?.get(name),
+            Some(enclosing) => enclosing.lock()?.get(name),
             None => Err(EnvironmentError::new(name.to_string())),
         }
     }
@@ -92,7 +92,7 @@ impl Environment {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, RwLock};
+    use std::sync::{Arc, Mutex};
 
     use crate::{Environment, Value, environment::EnvironmentError};
 
@@ -120,7 +120,7 @@ mod tests {
     fn assign_variable_in_enclosing_environment() {
         let mut globals = Environment::global();
         globals.define("test", Some(Value::Nil));
-        let mut locals = Environment::local(Arc::new(RwLock::new(globals)));
+        let mut locals = Environment::local(Arc::new(Mutex::new(globals)));
         assert!(locals.assign("test", Value::Bool(false)).is_ok());
     }
 
@@ -128,7 +128,7 @@ mod tests {
     fn get_variable_from_enclosing_environment() {
         let mut globals = Environment::global();
         globals.define("test", Some(Value::Bool(true)));
-        let mut locals = Environment::local(Arc::new(RwLock::new(globals)));
+        let mut locals = Environment::local(Arc::new(Mutex::new(globals)));
         locals.define("hello", None);
         assert!(matches!(locals.get("test"), Ok(Value::Bool(true))));
     }

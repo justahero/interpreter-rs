@@ -1,4 +1,4 @@
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex};
 
 use ci_parser::{Spanned, Statement, Variable};
 
@@ -14,7 +14,7 @@ pub struct LoxFunction {
     /// The block statement.
     pub block: Spanned<Statement>,
     /// The enclosing environment
-    pub closure: Arc<RwLock<Environment>>,
+    pub closure: Arc<Mutex<Environment>>,
 }
 
 impl LoxFunction {
@@ -22,7 +22,7 @@ impl LoxFunction {
         name: Spanned<String>,
         parameters: Vec<Spanned<Variable>>,
         block: Spanned<Statement>,
-        closure: Arc<RwLock<Environment>>,
+        closure: Arc<Mutex<Environment>>,
     ) -> Self {
         Self {
             name,

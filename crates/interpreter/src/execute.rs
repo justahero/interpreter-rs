@@ -1,4 +1,4 @@
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex};
 
 use ci_parser::{ForLoopStmt, Spanned, Statement};
 
@@ -38,8 +38,7 @@ impl Execute for Statement {
                 environment.define(&variable.value, value);
             }
             Statement::Block(statements) => {
-                let mut environment =
-                    Environment::local(Arc::new(RwLock::new(environment.clone())));
+                let mut environment = Environment::local(Arc::new(Mutex::new(environment.clone())));
                 for statement in statements {
                     statement.value.execute(&mut environment)?;
                 }
@@ -89,7 +88,7 @@ impl Execute for Statement {
                     name,
                     parameters,
                     block,
-                    Arc::new(RwLock::new(environment.clone())),
+                    Arc::new(Mutex::new(environment.clone())),
                 ));
                 environment.define(ident.to_string(), Some(Value::callable(function)));
             }
