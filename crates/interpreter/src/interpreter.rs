@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use ci_parser::{Spanned, Statement};
 
-use crate::{Environment, Execute, RuntimeError};
+use crate::{Environment, Execute, RuntimeError, Value};
 
 #[allow(dead_code)]
 pub struct Interpreter {
@@ -46,7 +46,13 @@ impl Interpreter {
         Ok(())
     }
 
-    /// Returns the current environment
+    /// Defines a variable in the environment stack.
+    pub fn define(&mut self, name: &str, value: Option<Value>) -> Result<(), RuntimeError> {
+        self.environment().lock()?.define(name, value);
+        Ok(())
+    }
+
+    /// Returns the current environment.
     pub fn environment(&self) -> Arc<Mutex<Environment>> {
         if let Some(enclosing) = self.locals.last() {
             return enclosing.clone();

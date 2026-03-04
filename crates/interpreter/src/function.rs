@@ -49,10 +49,7 @@ impl LoxCallable for LoxFunction {
         )))));
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
-            interpreter
-                .environment()
-                .lock()?
-                .define(param.value.to_string(), Some(arg.clone()));
+            interpreter.define(param.as_ref(), Some(arg.clone()))?;
         }
 
         let result = self.block.execute(interpreter);

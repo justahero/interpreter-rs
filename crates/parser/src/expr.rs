@@ -21,6 +21,12 @@ impl Variable {
     }
 }
 
+impl AsRef<str> for Variable {
+    fn as_ref(&self) -> &str {
+        self.0.as_str()
+    }
+}
+
 /// Main Expression type.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {

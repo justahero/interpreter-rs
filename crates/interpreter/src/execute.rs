@@ -37,10 +37,7 @@ impl Execute for Statement {
                     Some(expr) => Some(expr.evaluate(interpreter)?),
                     None => None,
                 };
-                interpreter
-                    .environment()
-                    .lock()?
-                    .define(&variable.value, value);
+                interpreter.define(variable.as_ref(), value)?;
             }
             Statement::Block(statements) => {
                 let enclosing = interpreter.environment().clone();
@@ -97,10 +94,8 @@ impl Execute for Statement {
                     block,
                     interpreter.environment().lock()?.clone(),
                 ));
-                interpreter
-                    .environment()
-                    .lock()?
-                    .define(ident.to_string(), Some(Value::callable(function)));
+
+                interpreter.define(ident.as_ref(), Some(Value::callable(function)))?;
             }
         }
         Ok(Value::Nil)

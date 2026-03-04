@@ -2,7 +2,7 @@ use std::sync::PoisonError;
 
 use ci_parser::{BinaryOp, Expr, Spanned, Variable};
 
-use crate::{Environment, Value};
+use crate::{Environment, Value, environment::EnvironmentError};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Function expects {} arguments, {} were given.", expected, arguments.len())]
@@ -72,6 +72,8 @@ impl BinaryOpMismatchError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
+    #[error("Environment error: {}", _0)]
+    EnvironmentError(#[from] EnvironmentError),
     #[error("This is not an error")]
     ReturnValue(Value),
     #[error("{0}")]
