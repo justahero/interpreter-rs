@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use ci_parser::{ForLoopStmt, Spanned, Statement};
+use ci_parser::{ForLoopStmt, Statement};
 
 use crate::{
     Environment, Interpreter, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction,
@@ -83,15 +83,15 @@ impl Execute for Statement {
                     }
                 }
             }
-            Statement::FunDeclaration(ident, parameters, block) => {
-                let name = Spanned::new(ident.to_string(), ident.span.clone());
+            Statement::FunDeclaration(ident, parameters, body) => {
+                let name = ident.clone();
                 let parameters = parameters.to_vec();
-                let block = block.as_ref().clone();
+                let body = body.to_vec();
 
                 let function = Box::new(LoxFunction::new(
                     name,
                     parameters,
-                    block,
+                    body,
                     interpreter.environment().lock()?.clone(),
                 ));
 
