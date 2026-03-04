@@ -1,6 +1,6 @@
 use std::time::UNIX_EPOCH;
 
-use crate::{Environment, LoxCallable, RuntimeError, Value};
+use crate::{Interpreter, LoxCallable, RuntimeError, Value};
 
 /// Clock function to return current time in seconds
 #[derive(Debug, Clone)]
@@ -14,7 +14,7 @@ impl LoxCallable for Clock {
     fn call(
         &self,
         _arguments: &[Value],
-        _environment: &mut Environment,
+        _interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError> {
         let current_time = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use ci_parser::{Spanned, Statement, Variable};
 
-use crate::{Environment, Execute, LoxCallable, RuntimeError, Value};
+use crate::{Environment, Execute, Interpreter, LoxCallable, RuntimeError, Value};
 
 /// A defined function in lox.
 #[derive(Debug, Clone)]
@@ -41,15 +41,20 @@ impl LoxCallable for LoxFunction {
     fn call(
         &self,
         arguments: &[Value],
-        _environment: &mut Environment,
+        interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError> {
-        let mut environment = Environment::local(self.closure.clone());
+        // let mut environment = Environment::local(self.closure.clone());
+        interpreter.push_environment(Arc::new(Mutex::new(Environment::local(
+            self.closure.clone(),
+        ))));
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
-            environment.define(param.value.to_string(), Some(arg.clone()));
+            interpreter.environment().lock()?.define(param.value.to_string(), Some(arg.clone()));
         }
 
-        self.block.execute(&mut environment)
+        let result = self.block.execute(interpreter);
+        interpreter.pop_environment();
+        result
     }
 }
 

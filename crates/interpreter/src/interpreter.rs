@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use ci_parser::{Spanned, Statement};
 
 use crate::{Environment, Execute, RuntimeError};
@@ -5,7 +7,9 @@ use crate::{Environment, Execute, RuntimeError};
 #[allow(dead_code)]
 pub struct Interpreter {
     /// Global variables environment
-    environment: Environment,
+    globals: Arc<Mutex<Environment>>,
+    /// The stack of local environments,
+    locals: Vec<Arc<Mutex<Environment>>>,
 }
 
 impl Default for Interpreter {
@@ -17,7 +21,8 @@ impl Default for Interpreter {
 impl Interpreter {
     pub fn new() -> Self {
         Self {
-            environment: Environment::global(),
+            globals: Arc::new(Mutex::new(Environment::global())),
+            locals: Vec::new(),
         }
     }
 
@@ -28,7 +33,7 @@ impl Interpreter {
     ) -> Result<(), Vec<RuntimeError>> {
         let mut errors = Vec::new();
         for statement in statements {
-            match statement.value.execute(&mut self.environment) {
+            match statement.value.execute(self) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }
@@ -39,6 +44,24 @@ impl Interpreter {
         }
 
         Ok(())
+    }
+
+    /// Returns the current environment
+    pub fn environment(&self) -> Arc<Mutex<Environment>> {
+        if let Some(enclosing) = self.locals.last() {
+            return enclosing.clone();
+        }
+        self.globals.clone()
+    }
+
+    /// Add a new local environment
+    pub fn push_environment(&mut self, enclosing: Arc<Mutex<Environment>>) {
+        self.locals.push(enclosing);
+    }
+
+    /// Removes the current local environment
+    pub fn pop_environment(&mut self) {
+        self.locals.pop();
     }
 }
 

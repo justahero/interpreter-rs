@@ -4,7 +4,7 @@ use ci_parser::{
 };
 
 use crate::{
-    Environment, Value,
+    Interpreter, Value,
     error::{
         BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError,
         TypeMismatchError,
@@ -14,14 +14,14 @@ use crate::{
 /// Trait expressions implement to evaluate to a [`Value`].
 pub trait Evaluate {
     /// Evaluate an expression to a Value.
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError>;
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError>;
 }
 
 /// Evaluates literal expressions into concrete values
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-literals
 impl Evaluate for Literal {
-    fn evaluate(&self, _environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, _interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         match self {
             Literal::Nil => Ok(Value::Nil),
             Literal::True => Ok(Value::Bool(true)),
@@ -33,19 +33,21 @@ impl Evaluate for Literal {
 }
 
 impl Evaluate for Spanned<Expr> {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let Spanned { value, .. } = self;
         match value {
-            Expr::Literal(literal) => literal.evaluate(environment),
-            Expr::Binary(binary) => binary.evaluate(environment),
-            Expr::Unary(expr) => expr.evaluate(environment),
-            Expr::Logical(expr) => expr.evaluate(environment),
-            Expr::Variable { variable } => environment
+            Expr::Literal(literal) => literal.evaluate(interpreter),
+            Expr::Binary(binary) => binary.evaluate(interpreter),
+            Expr::Unary(expr) => expr.evaluate(interpreter),
+            Expr::Logical(expr) => expr.evaluate(interpreter),
+            Expr::Variable { variable } => interpreter
+                .environment()
+                .lock()?
                 .get(&variable.to_string())
                 .map_err(|_| RuntimeError::UndefinedIdent(variable.clone())),
-            Expr::Group(group) => group.evaluate(environment),
-            Expr::Assignment(assignment) => assignment.evaluate(environment),
-            Expr::FnCall(call) => call.evaluate(environment),
+            Expr::Group(group) => group.evaluate(interpreter),
+            Expr::Assignment(assignment) => assignment.evaluate(interpreter),
+            Expr::FnCall(call) => call.evaluate(interpreter),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -53,9 +55,9 @@ impl Evaluate for Spanned<Expr> {
 
 /// Evaluates a group expression, an expression surrounded by parentheses.
 impl Evaluate for GroupExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let GroupExpr { expr } = self;
-        expr.evaluate(environment)
+        expr.evaluate(interpreter)
     }
 }
 
@@ -63,9 +65,9 @@ impl Evaluate for GroupExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-unary-expressions
 impl Evaluate for UnaryExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let UnaryExpr { op: _, right } = self;
-        let value = right.evaluate(environment)?;
+        let value = right.evaluate(interpreter)?;
         match self.op {
             UnaryOp::Negate => match value {
                 Value::Number(value) => Ok(Value::Number(-value)),
@@ -83,11 +85,11 @@ impl Evaluate for UnaryExpr {
 ///
 /// See https://craftinginterpreters.com/evaluating-expressions.html#evaluating-binary-operators
 impl Evaluate for BinaryExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let Self { left, right, op } = self;
 
-        let lhs = left.evaluate(environment)?;
-        let rhs = right.evaluate(environment)?;
+        let lhs = left.evaluate(interpreter)?;
+        let rhs = right.evaluate(interpreter)?;
 
         let value = match (op, &lhs, &rhs) {
             (BinaryOp::Subtract, Value::Number(l), Value::Number(r)) => Value::Number(l - r),
@@ -116,24 +118,26 @@ impl Evaluate for BinaryExpr {
 }
 
 impl Evaluate for LogicalExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let Self { lhs, op, rhs } = self;
-        let left = lhs.evaluate(environment)?;
+        let left = lhs.evaluate(interpreter)?;
 
         match op {
             LogicalOp::And if left.is_truthy() => Ok(left),
             LogicalOp::Or if !left.is_truthy() => Ok(left),
-            _ => rhs.evaluate(environment),
+            _ => rhs.evaluate(interpreter),
         }
     }
 }
 
 impl Evaluate for AssignmentExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let Self { variable, rhs } = self;
 
-        let value = rhs.evaluate(environment)?;
-        environment
+        let value = rhs.evaluate(interpreter)?;
+        interpreter
+            .environment()
+            .lock()?
             .assign(&variable.value, value.clone())
             .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
         Ok(value)
@@ -144,10 +148,10 @@ impl Evaluate for AssignmentExpr {
 ///
 /// The callee is evaluated first, then all the function arguments.
 impl Evaluate for FnCallExpr {
-    fn evaluate(&self, environment: &mut Environment) -> Result<Value, RuntimeError> {
+    fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        match environment.get(&callee.to_string()) {
+        match interpreter.environment().lock()?.get(&callee.to_string()) {
             Ok(Value::Callable(callable)) => {
                 if callable.arity() != arguments.len() {
                     return Err(FunctionArgumentsError::new(
@@ -159,10 +163,10 @@ impl Evaluate for FnCallExpr {
 
                 let arguments = arguments
                     .iter()
-                    .map(|arg| arg.evaluate(environment))
+                    .map(|arg| arg.evaluate(interpreter))
                     .collect::<Result<Vec<_>, _>>()?;
 
-                match callable.call(&arguments, environment) {
+                match callable.call(&arguments, interpreter) {
                     Err(RuntimeError::ReturnValue(value)) => Ok(value),
                     x => x,
                 }
@@ -176,15 +180,15 @@ impl Evaluate for FnCallExpr {
 mod tests {
     use ci_parser::LoxParser;
 
-    use crate::{Environment, Value, error::RuntimeError, evaluate::Evaluate};
+    use crate::{Interpreter, Value, error::RuntimeError, evaluate::Evaluate};
 
     /// Helper function to scan, parse and evaluate input string.
     fn evaluate(input: &str) -> Result<Value, RuntimeError> {
-        let mut globals = Environment::global();
+        let mut interpreter = Interpreter::new();
         let expr = LoxParser::scan(input)
             .parse()
             .expect("Failed to parse source");
-        expr.evaluate(&mut globals)
+        expr.evaluate(&mut interpreter)
     }
 
     #[test]

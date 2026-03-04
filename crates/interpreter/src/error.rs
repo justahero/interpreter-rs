@@ -1,6 +1,8 @@
+use std::sync::PoisonError;
+
 use ci_parser::{BinaryOp, Expr, Spanned, Variable};
 
-use crate::Value;
+use crate::{Environment, Value};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Function expects {} arguments, {} were given.", expected, arguments.len())]
@@ -90,5 +92,11 @@ pub enum RuntimeError {
 impl From<FunctionArgumentsError> for RuntimeError {
     fn from(error: FunctionArgumentsError) -> Self {
         RuntimeError::CallableError(CallableError::ArityMismatch(error))
+    }
+}
+
+impl From<PoisonError<std::sync::MutexGuard<'_, Environment>>> for RuntimeError {
+    fn from(_error: PoisonError<std::sync::MutexGuard<'_, Environment>>) -> Self {
+        RuntimeError::Error(format!("Failed to access environment"))
     }
 }
