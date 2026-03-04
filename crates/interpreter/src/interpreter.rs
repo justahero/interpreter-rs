@@ -53,6 +53,12 @@ impl Interpreter {
         Ok(())
     }
 
+    /// Assign a value to the variable by name, delegates to current environment.
+    pub fn assign(&mut self, name: &str, value: Value) -> Result<(), RuntimeError> {
+        self.environment().lock()?.assign(name, value)?;
+        Ok(())
+    }
+
     /// Returns the current environment.
     pub fn environment(&self) -> Arc<Mutex<Environment>> {
         if let Some(enclosing) = self.locals.last() {

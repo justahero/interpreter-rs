@@ -67,7 +67,9 @@ impl Environment {
     }
 
     /// Assign a value to variable by name.
-    pub fn assign<T: ToString>(&mut self, name: T, value: Value) -> Result<(), EnvironmentError> {
+    ///
+    /// Walks to enclosing environment until variable by name is found.
+    pub fn assign(&mut self, name: &str, value: Value) -> Result<(), EnvironmentError> {
         let key = name.to_string();
 
         if self.values.contains_key(&key) {

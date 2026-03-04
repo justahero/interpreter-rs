@@ -136,9 +136,7 @@ impl Evaluate for AssignmentExpr {
 
         let value = rhs.evaluate(interpreter)?;
         interpreter
-            .environment()
-            .lock()?
-            .assign(&variable.value, value.clone())
+            .assign(variable.as_ref(), value.clone())
             .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
         Ok(value)
     }
