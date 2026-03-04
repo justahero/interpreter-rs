@@ -13,8 +13,8 @@ pub struct LoxFunction {
     pub parameters: Vec<Spanned<Variable>>,
     /// The block statement.
     pub block: Spanned<Statement>,
-    /// The enclosing environment
-    pub closure: Arc<Mutex<Environment>>,
+    /// The fixed enclosing environment at time of declaration.
+    pub closure: Environment,
 }
 
 impl LoxFunction {
@@ -22,7 +22,7 @@ impl LoxFunction {
         name: Spanned<String>,
         parameters: Vec<Spanned<Variable>>,
         block: Spanned<Statement>,
-        closure: Arc<Mutex<Environment>>,
+        closure: Environment,
     ) -> Self {
         Self {
             name,
@@ -43,13 +43,16 @@ impl LoxCallable for LoxFunction {
         arguments: &[Value],
         interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError> {
-        // let mut environment = Environment::local(self.closure.clone());
-        interpreter.push_environment(Arc::new(Mutex::new(Environment::local(
-            self.closure.clone(),
-        ))));
+        // link new environment with closure
+        interpreter.push_environment(Arc::new(Mutex::new(Environment::local(Arc::new(
+            Mutex::new(self.closure.clone()),
+        )))));
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
-            interpreter.environment().lock()?.define(param.value.to_string(), Some(arg.clone()));
+            interpreter
+                .environment()
+                .lock()?
+                .define(param.value.to_string(), Some(arg.clone()));
         }
 
         let result = self.block.execute(interpreter);

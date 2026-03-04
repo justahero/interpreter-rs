@@ -94,9 +94,12 @@ impl Execute for Statement {
                     name,
                     parameters,
                     block,
-                    Arc::new(Mutex::new(interpreter.environment().lock()?.clone())),
+                    interpreter.environment().lock()?.clone(),
                 ));
-                interpreter.environment().lock()?.define(ident.to_string(), Some(Value::callable(function)));
+                interpreter
+                    .environment()
+                    .lock()?
+                    .define(ident.to_string(), Some(Value::callable(function)));
             }
         }
         Ok(Value::Nil)
