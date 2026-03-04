@@ -124,6 +124,17 @@ mod tests {
     }
 
     #[test]
+    fn interpret_function_that_uses_parameter() {
+        let source = r#"
+            fun count(n) {
+                print n;
+            }
+            count(1);
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
     fn interpret_function_with_return() {
         let source = r#"
             fun count(n) {
