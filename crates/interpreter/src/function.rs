@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use ci_parser::{Spanned, Statement, Variable};
 
-use crate::{Environment, Execute, LoxCallable, RuntimeError, Value};
+use crate::{Environment, Execute, Interpreter, LoxCallable, RuntimeError, Value};
 
 /// A defined function in lox.
 #[derive(Debug, Clone)]
@@ -13,8 +13,8 @@ pub struct LoxFunction {
     pub parameters: Vec<Spanned<Variable>>,
     /// The block statement.
     pub block: Spanned<Statement>,
-    /// The enclosing environment
-    pub closure: Arc<Mutex<Environment>>,
+    /// The fixed enclosing environment at time of declaration.
+    pub closure: Environment,
 }
 
 impl LoxFunction {
@@ -22,7 +22,7 @@ impl LoxFunction {
         name: Spanned<String>,
         parameters: Vec<Spanned<Variable>>,
         block: Spanned<Statement>,
-        closure: Arc<Mutex<Environment>>,
+        closure: Environment,
     ) -> Self {
         Self {
             name,
@@ -41,15 +41,20 @@ impl LoxCallable for LoxFunction {
     fn call(
         &self,
         arguments: &[Value],
-        _environment: &mut Environment,
+        interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError> {
-        let mut environment = Environment::local(self.closure.clone());
+        // Add new environment with attached / linked read-only closure
+        interpreter.push_environment(Arc::new(Mutex::new(Environment::new_local(Arc::new(
+            Mutex::new(self.closure.clone()),
+        )))));
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
-            environment.define(param.value.to_string(), Some(arg.clone()));
+            interpreter.define(param.as_ref(), Some(arg.clone()))?;
         }
 
-        self.block.execute(&mut environment)
+        let result = self.block.execute(interpreter);
+        interpreter.pop_environment();
+        result
     }
 }
 

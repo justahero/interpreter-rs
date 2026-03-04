@@ -26,7 +26,7 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + S
     fn call(
         &self,
         arguments: &[Value],
-        environment: &mut Environment,
+        interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError>;
 }
 

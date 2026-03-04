@@ -1,11 +1,16 @@
+use std::sync::{Arc, Mutex};
+
 use ci_parser::{Spanned, Statement};
 
-use crate::{Environment, Execute, RuntimeError};
+use crate::{Environment, Execute, RuntimeError, Value};
 
-#[allow(dead_code)]
+/// The interpreter that runs the syntax tree and manages environments.
+#[derive(Debug)]
 pub struct Interpreter {
     /// Global variables environment
-    environment: Environment,
+    globals: Arc<Mutex<Environment>>,
+    /// The stack of local environments,
+    locals: Vec<Arc<Mutex<Environment>>>,
 }
 
 impl Default for Interpreter {
@@ -17,7 +22,8 @@ impl Default for Interpreter {
 impl Interpreter {
     pub fn new() -> Self {
         Self {
-            environment: Environment::global(),
+            globals: Arc::new(Mutex::new(Environment::new())),
+            locals: Vec::new(),
         }
     }
 
@@ -28,7 +34,7 @@ impl Interpreter {
     ) -> Result<(), Vec<RuntimeError>> {
         let mut errors = Vec::new();
         for statement in statements {
-            match statement.value.execute(&mut self.environment) {
+            match statement.value.execute(self) {
                 Ok(_) => (),
                 Err(error) => errors.push(error),
             }
@@ -39,6 +45,38 @@ impl Interpreter {
         }
 
         Ok(())
+    }
+
+    /// Defines a variable in the environment stack.
+    pub fn define(&mut self, name: &str, value: Option<Value>) -> Result<(), RuntimeError> {
+        self.environment().lock()?.define(name, value);
+        Ok(())
+    }
+
+    /// Assign a value to the variable by name, delegates to current environment.
+    pub fn assign(&mut self, name: &str, value: Value) -> Result<(), RuntimeError> {
+        self.environment().lock()?.assign(name, value)?;
+        Ok(())
+    }
+
+    /// Returns the current environment.
+    pub fn environment(&self) -> Arc<Mutex<Environment>> {
+        if let Some(enclosing) = self.locals.last() {
+            return enclosing.clone();
+        }
+        self.globals.clone()
+    }
+
+    /// Add a new local environment
+    ///
+    /// TODO: check if the enclosing one should be the parent of the last current local environment.
+    pub fn push_environment(&mut self, enclosing: Arc<Mutex<Environment>>) {
+        self.locals.push(enclosing);
+    }
+
+    /// Removes the current local environment
+    pub fn pop_environment(&mut self) {
+        self.locals.pop();
     }
 }
 
@@ -96,6 +134,17 @@ mod tests {
             fun print_hello() {
                 print "hello";
             }
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_function_that_uses_parameter() {
+        let source = r#"
+            fun count(n) {
+                print n;
+            }
+            count(1);
         "#;
         assert!(interpret(source).is_ok());
     }
