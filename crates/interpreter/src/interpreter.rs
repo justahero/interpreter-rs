@@ -4,7 +4,8 @@ use ci_parser::{Spanned, Statement};
 
 use crate::{Environment, Execute, RuntimeError, Value};
 
-#[allow(dead_code)]
+/// The interpreter that runs the syntax tree and manages environments.
+#[derive(Debug)]
 pub struct Interpreter {
     /// Global variables environment
     globals: Arc<Mutex<Environment>>,
@@ -61,6 +62,8 @@ impl Interpreter {
     }
 
     /// Add a new local environment
+    ///
+    /// TODO: check if the enclosing one should be the parent of the last current local environment.
     pub fn push_environment(&mut self, enclosing: Arc<Mutex<Environment>>) {
         self.locals.push(enclosing);
     }
