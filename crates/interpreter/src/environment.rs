@@ -32,8 +32,14 @@ pub struct Environment {
     pub values: HashMap<String, Option<Value>>,
 }
 
+impl Default for Environment {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Environment {
-    pub fn global() -> Self {
+    pub fn new() -> Self {
         let mut values = HashMap::new();
         values.insert(
             "clock".to_string(),
@@ -47,7 +53,7 @@ impl Environment {
     }
 
     /// Creates an Environment with enclosing environment.
-    pub fn local(enclosing: Arc<Mutex<Environment>>) -> Self {
+    pub fn new_local(enclosing: Arc<Mutex<Environment>>) -> Self {
         Self {
             enclosing: Some(enclosing),
             values: HashMap::new(),
@@ -98,7 +104,7 @@ mod tests {
 
     #[test]
     fn define_and_get_variables() {
-        let mut environment = Environment::global();
+        let mut environment = Environment::new();
         environment.define("hello", Some(Value::Bool(true)));
         environment.define("world", Some(Value::Number(1.0)));
 
@@ -111,24 +117,24 @@ mod tests {
 
     #[test]
     fn get_uninitialized_variable() {
-        let mut environment = Environment::global();
+        let mut environment = Environment::new();
         environment.define("hello", None);
         assert!(matches!(environment.get("hello"), Ok(Value::Nil)));
     }
 
     #[test]
     fn assign_variable_in_enclosing_environment() {
-        let mut globals = Environment::global();
+        let mut globals = Environment::new();
         globals.define("test", Some(Value::Nil));
-        let mut locals = Environment::local(Arc::new(Mutex::new(globals)));
+        let mut locals = Environment::new_local(Arc::new(Mutex::new(globals)));
         assert!(locals.assign("test", Value::Bool(false)).is_ok());
     }
 
     #[test]
     fn get_variable_from_enclosing_environment() {
-        let mut globals = Environment::global();
+        let mut globals = Environment::new();
         globals.define("test", Some(Value::Bool(true)));
-        let mut locals = Environment::local(Arc::new(Mutex::new(globals)));
+        let mut locals = Environment::new_local(Arc::new(Mutex::new(globals)));
         locals.define("hello", None);
         assert!(matches!(locals.get("test"), Ok(Value::Bool(true))));
     }

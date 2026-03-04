@@ -21,7 +21,7 @@ impl Default for Interpreter {
 impl Interpreter {
     pub fn new() -> Self {
         Self {
-            globals: Arc::new(Mutex::new(Environment::global())),
+            globals: Arc::new(Mutex::new(Environment::new())),
             locals: Vec::new(),
         }
     }

@@ -44,7 +44,8 @@ impl Execute for Statement {
             }
             Statement::Block(statements) => {
                 let enclosing = interpreter.environment().clone();
-                interpreter.push_environment(Arc::new(Mutex::new(Environment::local(enclosing))));
+                interpreter
+                    .push_environment(Arc::new(Mutex::new(Environment::new_local(enclosing))));
                 for statement in statements {
                     statement.value.execute(interpreter)?;
                 }

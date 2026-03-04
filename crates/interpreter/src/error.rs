@@ -97,6 +97,6 @@ impl From<FunctionArgumentsError> for RuntimeError {
 
 impl From<PoisonError<std::sync::MutexGuard<'_, Environment>>> for RuntimeError {
     fn from(_error: PoisonError<std::sync::MutexGuard<'_, Environment>>) -> Self {
-        RuntimeError::Error(format!("Failed to access environment"))
+        RuntimeError::Error("Failed to access environment".to_string())
     }
 }

@@ -43,8 +43,8 @@ impl LoxCallable for LoxFunction {
         arguments: &[Value],
         interpreter: &mut Interpreter,
     ) -> Result<Value, RuntimeError> {
-        // link new environment with closure
-        interpreter.push_environment(Arc::new(Mutex::new(Environment::local(Arc::new(
+        // Add new environment with attached / linked read-only closure
+        interpreter.push_environment(Arc::new(Mutex::new(Environment::new_local(Arc::new(
             Mutex::new(self.closure.clone()),
         )))));
 
