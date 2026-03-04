@@ -8,26 +8,26 @@ use crate::{Environment, Execute, Interpreter, LoxCallable, RuntimeError, Value}
 #[derive(Debug, Clone)]
 pub struct LoxFunction {
     /// The name of the function
-    pub name: Spanned<String>,
+    pub name: Spanned<Variable>,
     /// The function parameters.
     pub parameters: Vec<Spanned<Variable>>,
     /// The block statement.
-    pub block: Spanned<Statement>,
+    pub body: Vec<Spanned<Statement>>,
     /// The fixed enclosing environment at time of declaration.
     pub closure: Environment,
 }
 
 impl LoxFunction {
     pub fn new(
-        name: Spanned<String>,
+        name: Spanned<Variable>,
         parameters: Vec<Spanned<Variable>>,
-        block: Spanned<Statement>,
+        body: Vec<Spanned<Statement>>,
         closure: Environment,
     ) -> Self {
         Self {
             name,
             parameters,
-            block,
+            body,
             closure,
         }
     }
@@ -52,7 +52,7 @@ impl LoxCallable for LoxFunction {
             interpreter.define(param.as_ref(), Some(arg.clone()))?;
         }
 
-        let result = self.block.execute(interpreter);
+        let result = execute_block(&self.body, interpreter);
         interpreter.pop_environment();
         result
     }
@@ -60,6 +60,17 @@ impl LoxCallable for LoxFunction {
 
 impl std::fmt::Display for LoxFunction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "<fn {}>", self.name.value)
+        write!(f, "<fn {}>", self.name.as_ref())
     }
+}
+
+fn execute_block(
+    statements: &[Spanned<Statement>],
+    interpreter: &mut Interpreter,
+) -> Result<Value, RuntimeError> {
+    for statement in statements.iter() {
+        statement.execute(interpreter)?;
+    }
+
+    Ok(Value::Nil)
 }

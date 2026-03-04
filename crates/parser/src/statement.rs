@@ -75,7 +75,7 @@ pub enum Statement {
     FunDeclaration(
         Spanned<Variable>,
         Vec<Spanned<Variable>>,
-        Box<Spanned<Statement>>,
+        Vec<Spanned<Statement>>,
     ),
 }
 
@@ -105,10 +105,11 @@ impl Statement {
     pub fn fun_decl(
         ident: ChumskySpanned<Variable>,
         arguments: Vec<ChumskySpanned<Variable>>,
-        block: ChumskySpanned<Statement>,
+        body: Vec<ChumskySpanned<Statement>>,
     ) -> Self {
         let arguments = arguments.into_iter().map(From::from).collect::<Vec<_>>();
-        Self::FunDeclaration(ident.into(), arguments, Box::new(block.into()))
+        let body = body.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::FunDeclaration(ident.into(), arguments, body)
     }
 
     pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
@@ -287,12 +288,19 @@ where
                     .collect::<Vec<_>>()
                     .labelled("parameters");
 
+                let body = expr
+                    .clone()
+                    .repeated()
+                    .collect::<Vec<_>>()
+                    .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
+                    .labelled("body");
+
                 just(Token::FunKw)
                     .ignore_then(ident())
                     .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
-                    .then(block.clone())
-                    .map_with(|((ident, statements), block), e| {
-                        Statement::fun_decl(ident, statements, block).with_span(e.span())
+                    .then(body)
+                    .map_with(|((ident, statements), body), e| {
+                        Statement::fun_decl(ident, statements, body).with_span(e.span())
                     })
             });
 
