@@ -19,15 +19,11 @@ pub use native::Clock;
 dyn_clone::clone_trait_object!(LoxCallable);
 
 /// Trait to represent a callable type, e.g. function.
-pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone + Send + Sync {
+pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone {
     /// Returns the arity of the function.
     fn arity(&self) -> usize;
     /// Call the function.
-    fn call(
-        &self,
-        arguments: &[Value],
-        interpreter: &mut Interpreter,
-    ) -> Result<Value, RuntimeError>;
+    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
 }
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.

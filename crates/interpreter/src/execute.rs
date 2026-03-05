@@ -1,50 +1,47 @@
-use std::sync::{Arc, Mutex};
+use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{ForLoopStmt, Statement};
 
-use crate::{
-    Environment, Interpreter, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction,
-};
+use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction};
 
 /// Trait to execute statements.
 pub trait Execute {
     /// Executes a statemnt.
-    fn execute(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError>;
+    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError>;
 }
 
 impl Execute for Statement {
-    fn execute(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
+    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         match self {
             Statement::Dummy => {}
             Statement::Print(expr) => {
-                println!("{}", expr.evaluate(interpreter)?);
+                println!("{}", expr.evaluate(environment)?);
             }
             Statement::Return(expr) => {
                 // Using the same mechanism as implemented in Crafting Interpreters, the `Err` type
                 // wraps the return type and is hopefully caught inside a function call.
                 if let Some(expr) = expr {
-                    return Err(RuntimeError::ReturnValue(expr.evaluate(interpreter)?));
+                    return Err(RuntimeError::ReturnValue(expr.evaluate(environment)?));
                 }
             }
             Statement::Expression(expr) => {
-                expr.evaluate(interpreter)?;
+                expr.evaluate(environment)?;
             }
             Statement::VarDeclaration {
                 variable,
                 initializer,
             } => {
                 let value = match initializer {
-                    Some(expr) => Some(expr.evaluate(interpreter)?),
+                    Some(expr) => Some(expr.evaluate(environment.clone())?),
                     None => None,
                 };
-                interpreter.define(variable.as_ref(), value)?;
+                environment.borrow().define(variable.as_ref(), value);
             }
             Statement::Block(statements) => {
-                let enclosing = interpreter.environment().clone();
-                interpreter
-                    .push_environment(Arc::new(Mutex::new(Environment::new_local(enclosing))));
+                let environment = Rc::new(RefCell::new(Environment::local(environment.clone())));
+
                 for statement in statements {
-                    statement.value.execute(interpreter)?;
+                    statement.value.execute(environment.clone())?;
                 }
             }
             Statement::If {
@@ -52,16 +49,16 @@ impl Execute for Statement {
                 then_,
                 else_,
             } => {
-                let conditional = condition.evaluate(interpreter)?;
+                let conditional = condition.evaluate(environment.clone())?;
                 if conditional.is_truthy() {
-                    then_.value.execute(interpreter)?;
+                    then_.value.execute(environment)?;
                 } else if let Some(else_) = else_ {
-                    else_.value.execute(interpreter)?;
+                    else_.value.execute(environment)?;
                 }
             }
             Statement::While { condition, body } => {
-                while condition.evaluate(interpreter)?.is_truthy() {
-                    body.value.execute(interpreter)?;
+                while condition.evaluate(environment.clone())?.is_truthy() {
+                    body.value.execute(environment.clone())?;
                 }
             }
             Statement::For(for_stmt) => {
@@ -73,13 +70,13 @@ impl Execute for Statement {
                 } = for_stmt.as_ref();
 
                 // mimick the for loop using while
-                init.value.execute(interpreter)?;
+                init.value.execute(environment.clone())?;
                 while let Some(cond) = conditional
-                    && cond.evaluate(interpreter)?.is_truthy()
+                    && cond.evaluate(environment.clone())?.is_truthy()
                 {
-                    statement.value.execute(interpreter)?;
+                    statement.value.execute(environment.clone())?;
                     if let Some(increment) = increment {
-                        increment.evaluate(interpreter)?;
+                        increment.evaluate(environment.clone())?;
                     }
                 }
             }
@@ -88,14 +85,18 @@ impl Execute for Statement {
                 let parameters = parameters.to_vec();
                 let body = body.to_vec();
 
+                // First the environment is wrapped, past as closure into the function
                 let function = Box::new(LoxFunction::new(
                     name,
                     parameters,
                     body,
-                    interpreter.environment().lock()?.clone(),
+                    environment.clone(),
                 ));
 
-                interpreter.define(ident.as_ref(), Some(Value::callable(function)))?;
+                // then the function is stored in the environment itself, to be accessible.
+                environment
+                    .borrow()
+                    .define(ident.as_ref(), Some(Value::callable(function)));
             }
         }
         Ok(Value::Nil)

@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex};
+use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{Spanned, Statement, Variable};
 
-use crate::{Environment, Execute, Interpreter, LoxCallable, RuntimeError, Value};
+use crate::{Environment, Execute, LoxCallable, RuntimeError, Value};
 
 /// A defined function in lox.
 #[derive(Debug, Clone)]
@@ -14,7 +14,7 @@ pub struct LoxFunction {
     /// The block statement.
     pub body: Vec<Spanned<Statement>>,
     /// The fixed enclosing environment at time of declaration.
-    pub closure: Environment,
+    pub closure: Rc<RefCell<Environment>>,
 }
 
 impl LoxFunction {
@@ -22,7 +22,7 @@ impl LoxFunction {
         name: Spanned<Variable>,
         parameters: Vec<Spanned<Variable>>,
         body: Vec<Spanned<Statement>>,
-        closure: Environment,
+        closure: Rc<RefCell<Environment>>,
     ) -> Self {
         Self {
             name,
@@ -38,23 +38,16 @@ impl LoxCallable for LoxFunction {
         self.parameters.len()
     }
 
-    fn call(
-        &self,
-        arguments: &[Value],
-        interpreter: &mut Interpreter,
-    ) -> Result<Value, RuntimeError> {
-        // Add new environment with attached / linked read-only closure
-        interpreter.push_environment(Arc::new(Mutex::new(Environment::new_local(Arc::new(
-            Mutex::new(self.closure.clone()),
-        )))));
+    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError> {
+        let environment = Rc::new(RefCell::new(Environment::local(self.closure.clone())));
 
         for (param, arg) in self.parameters.iter().zip(arguments.iter()) {
-            interpreter.define(param.as_ref(), Some(arg.clone()))?;
+            environment
+                .borrow()
+                .define(param.as_ref(), Some(arg.clone()));
         }
 
-        let result = execute_block(&self.body, interpreter);
-        interpreter.pop_environment();
-        result
+        execute_block(&self.body, environment)
     }
 }
 
@@ -66,10 +59,10 @@ impl std::fmt::Display for LoxFunction {
 
 fn execute_block(
     statements: &[Spanned<Statement>],
-    interpreter: &mut Interpreter,
+    environment: Rc<RefCell<Environment>>,
 ) -> Result<Value, RuntimeError> {
     for statement in statements.iter() {
-        statement.execute(interpreter)?;
+        statement.execute(environment.clone())?;
     }
 
     Ok(Value::Nil)
