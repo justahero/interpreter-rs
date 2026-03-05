@@ -11,18 +11,18 @@ pub struct AssignmentExpr {
     /// The variable handle / identifier
     pub variable: Spanned<Variable>,
     /// The assignment expression.
-    pub rhs: Spanned<Expr>,
+    pub right: Spanned<Expr>,
 }
 
 impl AssignmentExpr {
-    pub fn new(variable: Spanned<Variable>, rhs: Spanned<Expr>) -> Self {
-        Self { variable, rhs }
+    pub fn new(variable: Spanned<Variable>, right: Spanned<Expr>) -> Self {
+        Self { variable, right }
     }
 }
 
 impl std::fmt::Display for AssignmentExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} = {}", self.variable, self.rhs)
+        write!(f, "{} = {}", self.variable, self.right)
     }
 }
 

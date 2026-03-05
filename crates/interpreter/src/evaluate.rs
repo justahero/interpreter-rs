@@ -119,22 +119,26 @@ impl Evaluate for BinaryExpr {
 
 impl Evaluate for LogicalExpr {
     fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
-        let Self { lhs, op, rhs } = self;
+        let Self {
+            left: lhs,
+            op,
+            right,
+        } = self;
         let left = lhs.evaluate(interpreter)?;
 
         match op {
             LogicalOp::And if left.is_truthy() => Ok(left),
             LogicalOp::Or if !left.is_truthy() => Ok(left),
-            _ => rhs.evaluate(interpreter),
+            _ => right.evaluate(interpreter),
         }
     }
 }
 
 impl Evaluate for AssignmentExpr {
     fn evaluate(&self, interpreter: &mut Interpreter) -> Result<Value, RuntimeError> {
-        let Self { variable, rhs } = self;
+        let Self { variable, right } = self;
 
-        let value = rhs.evaluate(interpreter)?;
+        let value = right.evaluate(interpreter)?;
         interpreter
             .assign(variable.as_ref(), value.clone())
             .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
