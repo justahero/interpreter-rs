@@ -10,7 +10,7 @@ pub struct Interpreter {
     /// Global variables environment
     globals: Arc<Mutex<Environment>>,
     /// The stack of local environments,
-    locals: Vec<Arc<Mutex<Environment>>>,
+    environments: Vec<Arc<Mutex<Environment>>>,
 }
 
 impl Default for Interpreter {
@@ -23,7 +23,7 @@ impl Interpreter {
     pub fn new() -> Self {
         Self {
             globals: Arc::new(Mutex::new(Environment::new())),
-            locals: Vec::new(),
+            environments: Vec::new(),
         }
     }
 
@@ -61,7 +61,7 @@ impl Interpreter {
 
     /// Returns the current environment.
     pub fn environment(&self) -> Arc<Mutex<Environment>> {
-        if let Some(enclosing) = self.locals.last() {
+        if let Some(enclosing) = self.environments.last() {
             return enclosing.clone();
         }
         self.globals.clone()
@@ -71,12 +71,12 @@ impl Interpreter {
     ///
     /// TODO: check if the enclosing one should be the parent of the last current local environment.
     pub fn push_environment(&mut self, enclosing: Arc<Mutex<Environment>>) {
-        self.locals.push(enclosing);
+        self.environments.push(enclosing);
     }
 
     /// Removes the current local environment
     pub fn pop_environment(&mut self) {
-        self.locals.pop();
+        self.environments.pop();
     }
 }
 
