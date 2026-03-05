@@ -151,20 +151,20 @@ impl std::fmt::Display for LogicalOp {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LogicalExpr {
-    pub lhs: Spanned<Expr>,
+    pub left: Spanned<Expr>,
     pub op: LogicalOp,
-    pub rhs: Spanned<Expr>,
+    pub right: Spanned<Expr>,
 }
 
 impl LogicalExpr {
-    pub fn new(lhs: Spanned<Expr>, op: LogicalOp, rhs: Spanned<Expr>) -> Self {
-        Self { lhs, op, rhs }
+    pub fn new(left: Spanned<Expr>, op: LogicalOp, right: Spanned<Expr>) -> Self {
+        Self { left, op, right }
     }
 }
 
 impl std::fmt::Display for LogicalExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} {} {}", self.lhs, self.op, self.rhs)
+        write!(f, "{} {} {}", self.left, self.op, self.right)
     }
 }
 
