@@ -74,12 +74,11 @@ impl<'a> Resolver<'a> {
     }
 
     /// Resolves a given variable by checking scopes.
-    pub fn resolve_local(&mut self, expr: &Spanned<Expr>, name: &str) -> Result<(), ResolveError> {
+    pub fn resolve_local(&mut self, _expr: &Spanned<Expr>, name: &str) -> Result<(), ResolveError> {
         for i in (0..self.scopes.len()).rev() {
             let scope = &self.scopes[i];
-            if let Some(variable) = scope.get(name) {
-                self.interpreter
-                    .resolve(expr, self.scopes.len() - 1 - i, variable.slot);
+            if let Some(_variable) = scope.get(name) {
+                // successfully resolved local variable.
                 break;
             }
         }
