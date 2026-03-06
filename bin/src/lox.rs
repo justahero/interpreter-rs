@@ -74,17 +74,23 @@ fn run(source: &str, filename: &str, interpreter: &mut Interpreter) -> anyhow::R
     match parser.parse_program() {
         Ok(statements) => {
             let mut resolver = Resolver::new(interpreter);
-            resolver.resolve(&statements[..])?;
-
-            match interpreter.interpret(statements) {
-                Ok(()) => (),
-                Err(errors) => {
-                    for error in errors {
-                        error
-                            .report(filename)
-                            .eprint((filename.to_string(), Source::from(source)))
-                            .expect("Failed to report error :(");
+            match resolver.resolve(&statements[..]) {
+                Ok(_) => match interpreter.interpret(statements) {
+                    Ok(()) => (),
+                    Err(errors) => {
+                        for error in errors {
+                            error
+                                .report(filename)
+                                .eprint((filename.to_string(), Source::from(source)))
+                                .expect("Failed to report error :(");
+                        }
                     }
+                },
+                Err(error) => {
+                    error
+                        .report(filename)
+                        .eprint((filename.to_string(), Source::from(source)))
+                        .expect("Failed to report error :(");
                 }
             }
         }

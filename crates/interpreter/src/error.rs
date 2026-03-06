@@ -2,7 +2,7 @@ use std::sync::PoisonError;
 
 use ci_parser::{BinaryOp, Expr, Spanned, Variable};
 
-use crate::{Environment, Value, environment::EnvironmentError};
+use crate::{Environment, Value, environment::EnvironmentError, resolver::ResolveError};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Function expects {} arguments, {} were given.", expected, arguments.len())]
@@ -78,6 +78,8 @@ pub enum RuntimeError {
     ReturnValue(Value),
     #[error("{0}")]
     CallableError(#[from] CallableError),
+    #[error("{0}")]
+    ResolveError(#[from] ResolveError),
     #[error("{0}")]
     TypeMismatch(#[from] TypeMismatchError),
     #[error("{0}")]

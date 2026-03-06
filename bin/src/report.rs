@@ -1,6 +1,7 @@
 use ariadne::{Color, Fmt, Label, Report, ReportKind};
 use ci_interpreter::{
-    BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
+    BinaryOpMismatchError, CallableError, FunctionArgumentsError, ResolveError, RuntimeError,
+    TypeMismatchError,
 };
 use ci_parser::{ParserError, Spanned, Variable};
 
@@ -147,6 +148,7 @@ impl Reporter for RuntimeError {
             RuntimeError::UndefinedIdent(variable) => {
                 report_undefined_ident(variable, self.to_string(), filename)
             }
+            RuntimeError::ResolveError(error) => error.report(filename),
             _ => unimplemented!(),
         }
     }
@@ -164,6 +166,23 @@ impl Reporter for ParserError {
             .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
             .with_code(3)
             .with_message(self.reason().to_string())
+            .with_label(label)
+            .finish()
+    }
+}
+
+impl Reporter for ResolveError {
+    fn report(&self, filename: &str) -> ErrorReport<'_> {
+        let filename = filename.to_string();
+        let span = self.span();
+        let label = Label::new((filename.clone(), span.clone()))
+            .with_message(self.to_string())
+            .with_color(Color::Red);
+
+        Report::build(ReportKind::Error, (filename.clone(), span.clone()))
+            .with_config(ariadne::Config::new().with_index_type(ariadne::IndexType::Byte))
+            .with_code(3)
+            .with_message(self.to_string())
             .with_label(label)
             .finish()
     }
