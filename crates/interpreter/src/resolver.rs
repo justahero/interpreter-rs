@@ -13,7 +13,17 @@ pub enum ResolveError {
     #[error("Variable with the name '{}' already in scope.", _0)]
     AlreadyInScope(Spanned<Variable>),
     #[error("Can't return from top-level code.")]
-    InvalidReturn(Spanned<Statement>),
+    InvalidReturn(Box<Spanned<Statement>>),
+}
+
+impl ResolveError {
+    pub fn span(&self) -> std::ops::Range<usize> {
+        match self {
+            ResolveError::FoundInInitializer(variable) => variable.span.clone(),
+            ResolveError::AlreadyInScope(variable) => variable.span.clone(),
+            ResolveError::InvalidReturn(stmt) => stmt.span.clone(),
+        }
+    }
 }
 
 /// To walk syntax node and resolve variables.
@@ -144,7 +154,7 @@ impl VariablesResolver for Spanned<Statement> {
             Statement::Print(expr) => expr.resolve(resolver)?,
             Statement::Return(expr) => {
                 if resolver.scopes.is_empty() {
-                    return Err(ResolveError::InvalidReturn(self.clone()));
+                    return Err(ResolveError::InvalidReturn(Box::new(self.clone())));
                 }
                 if let Some(expr) = expr {
                     expr.resolve(resolver)?;

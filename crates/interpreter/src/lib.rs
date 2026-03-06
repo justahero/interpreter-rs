@@ -16,7 +16,7 @@ pub use execute::Execute;
 pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
-pub use resolver::Resolver;
+pub use resolver::{ResolveError, Resolver};
 
 dyn_clone::clone_trait_object!(LoxCallable);
 
