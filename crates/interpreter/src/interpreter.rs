@@ -95,13 +95,18 @@ impl Interpreter {
 mod tests {
     use ci_parser::LoxParser;
 
-    use crate::{Interpreter, RuntimeError};
+    use crate::{Interpreter, Resolver, RuntimeError};
 
     /// Helper function to parse source, then interpret it
     fn interpret(source: &str) -> Result<(), Vec<RuntimeError>> {
         let parser = LoxParser::scan(source);
         let statements = parser.parse_program().expect("Failed to parse program");
-        Interpreter::new().interpret(statements)
+        let mut interpreter = Interpreter::new();
+
+        let result = Resolver::new(&mut interpreter).resolve(&statements);
+        result.expect("Failed to resolve values");
+
+        interpreter.interpret(statements)
     }
 
     #[test]
@@ -190,6 +195,22 @@ mod tests {
             var counter = makeCounter();
             counter(); // "1".
             counter(); // "2".
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_ambiguous_nested_closure() {
+        let source = r#"
+        var a = "global";
+        {
+            fun showA() {
+                print a;
+            }
+            showA();
+            var a = "block";
+            showA();
+        }
         "#;
         assert!(interpret(source).is_ok());
     }
