@@ -1,15 +1,34 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use ci_parser::{Spanned, Statement};
+use ci_parser::{Expr, Spanned, Statement};
 
 use crate::{Clock, Environment, Execute, RuntimeError, Value};
+
+#[derive(Debug)]
+pub(crate) struct LocalInfo {
+    pub distance: usize,
+    pub _slot: usize,
+}
+
+impl LocalInfo {
+    pub fn new(distance: usize, slot: usize) -> Self {
+        Self {
+            distance,
+            _slot: slot,
+        }
+    }
+}
 
 /// The interpreter that runs the syntax tree and manages environments.
 #[derive(Debug)]
 pub struct Interpreter {
     /// The stack of local environments,
-    /// TODO: change to `Rc<RefCell<Environment>>`, pass this to execute & evaluate
     environment: Rc<RefCell<Environment>>,
+    /// The global environment
+    globals: Rc<RefCell<Environment>>,
+    /// A map of all resolved local variables, by expression id to distance & slots
+    /// TODO: change usize to a NewType, e.g. ExprId
+    locals: HashMap<usize, LocalInfo>,
 }
 
 impl Default for Interpreter {
@@ -22,9 +41,12 @@ impl Interpreter {
     pub fn new() -> Self {
         let globals = Environment::new();
         globals.define("clock", Some(Value::Callable(Box::new(Clock::new()))));
+        let globals = Rc::new(RefCell::new(globals));
 
         Self {
-            environment: Rc::new(RefCell::new(globals)),
+            globals: globals.clone(),
+            environment: globals.clone(),
+            locals: HashMap::new(),
         }
     }
 
@@ -46,6 +68,26 @@ impl Interpreter {
         }
 
         Ok(())
+    }
+
+    /// Resolves a variable with distance to found scope.
+    pub fn resolve(&mut self, expr: &Spanned<Expr>, distance: usize, slot: usize) {
+        self.locals
+            .insert(expr.id(), LocalInfo::new(distance, slot));
+    }
+
+    /// Looks up a previously declared & defined variable, then accesses it
+    pub fn lookup_variable(&self, name: &str, expr: &Spanned<Expr>) -> Result<Value, RuntimeError> {
+        match self.locals.get(&expr.id()) {
+            Some(info) => {
+                // local variable
+                Ok(self.environment.borrow().get_at(info.distance, name)?)
+            }
+            None => {
+                // global variable
+                Ok(self.globals.borrow().get(name)?)
+            }
+        }
     }
 }
 
