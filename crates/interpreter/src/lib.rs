@@ -5,6 +5,7 @@ mod execute;
 mod function;
 mod interpreter;
 mod native;
+mod resolver;
 
 use dyn_clone::DynClone;
 pub use environment::Environment;
@@ -15,6 +16,7 @@ pub use execute::Execute;
 pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
+pub use resolver::Resolver;
 
 dyn_clone::clone_trait_object!(LoxCallable);
 

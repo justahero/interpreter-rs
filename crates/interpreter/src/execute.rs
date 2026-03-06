@@ -85,13 +85,9 @@ impl Execute for Statement {
                 let parameters = parameters.to_vec();
                 let body = body.to_vec();
 
-                // First the environment is wrapped, past as closure into the function
-                let function = Box::new(LoxFunction::new(
-                    name,
-                    parameters,
-                    body,
-                    environment.clone(),
-                ));
+                // First the current environment is captured, passed as closure to the function
+                let closure = environment.clone();
+                let function = Box::new(LoxFunction::new(name, parameters, body, closure));
 
                 // then the function is stored in the environment itself, to be accessible.
                 environment

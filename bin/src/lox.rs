@@ -1,7 +1,7 @@
 mod report;
 
 use ariadne::{Color, Fmt, Source};
-use ci_interpreter::Interpreter;
+use ci_interpreter::{Interpreter, Resolver};
 use ci_parser::LoxParser;
 use ci_scanner::Scanner;
 use clap::Parser;
@@ -72,17 +72,22 @@ fn run_prompt() -> anyhow::Result<()> {
 fn run(source: &str, filename: &str, interpreter: &mut Interpreter) -> anyhow::Result<()> {
     let parser = LoxParser::new(Scanner::new(source));
     match parser.parse_program() {
-        Ok(statements) => match interpreter.interpret(statements) {
-            Ok(()) => (),
-            Err(errors) => {
-                for error in errors {
-                    error
-                        .report(filename)
-                        .eprint((filename.to_string(), Source::from(source)))
-                        .expect("Failed to report error :(");
+        Ok(statements) => {
+            let mut resolver = Resolver::new(interpreter);
+            resolver.resolve(&statements[..])?;
+
+            match interpreter.interpret(statements) {
+                Ok(()) => (),
+                Err(errors) => {
+                    for error in errors {
+                        error
+                            .report(filename)
+                            .eprint((filename.to_string(), Source::from(source)))
+                            .expect("Failed to report error :(");
+                    }
                 }
             }
-        },
+        }
         Err(errors) => {
             for report in errors.iter().map(|error| error.report(filename)) {
                 report

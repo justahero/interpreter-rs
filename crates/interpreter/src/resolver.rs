@@ -1,0 +1,304 @@
+use std::collections::HashMap;
+
+use ci_parser::{Expr, Spanned, Statement};
+
+use crate::Interpreter;
+
+pub type Scope = HashMap<String, Variable>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ResolveError {
+    #[error("Can't read local variable '{}' in its own initializer.", _0)]
+    FoundInInitializer(String),
+    #[error("Variable with the name '{}' already in scope.", _0)]
+    AlreadyInScope(String),
+    #[error("Can't return from top-level code.")]
+    InvalidReturn,
+}
+
+/// To walk syntax node and resolve variables.
+pub trait VariablesResolver {
+    fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError>;
+}
+
+/// A type to mark a variable as resolved.
+#[derive(Debug)]
+pub struct Variable {
+    /// The variable is marked as defined (when initialized)
+    pub is_defined: bool,
+    /// The associated slot.
+    pub slot: usize,
+}
+
+impl Variable {
+    pub fn new(slot: usize) -> Self {
+        Self {
+            slot,
+            is_defined: false,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Resolver<'a> {
+    /// Reference to the interpreter.
+    pub interpreter: &'a mut Interpreter,
+    /// The scope stack, only used for local block scopes, ignoring global variables.
+    pub scopes: Vec<Scope>,
+}
+
+impl<'a> Resolver<'a> {
+    pub fn new(interpreter: &'a mut Interpreter) -> Self {
+        Self {
+            interpreter,
+            scopes: Vec::new(),
+        }
+    }
+
+    /// Resolves all given statemetns, e.g. from a program or block.
+    pub fn resolve(&mut self, statements: &[Spanned<Statement>]) -> Result<(), ResolveError> {
+        for statement in statements.iter() {
+            statement.resolve(self)?;
+        }
+        Ok(())
+    }
+
+    /// Resolves a given variable by checking scopes.
+    pub fn resolve_local(&mut self, expr: &Spanned<Expr>, name: &str) -> Result<(), ResolveError> {
+        for i in (0..self.scopes.len()).rev() {
+            let scope = &self.scopes[i];
+            if let Some(variable) = scope.get(name) {
+                self.interpreter
+                    .resolve(expr, self.scopes.len() - 1 - i, variable.slot);
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the content of a function
+    pub fn resolve_function(
+        &mut self,
+        params: &[Spanned<ci_parser::Variable>],
+        body: &[Spanned<Statement>],
+    ) -> Result<(), ResolveError> {
+        self.begin_scope();
+        for param in params.iter() {
+            self.declare(param.as_ref())?;
+            self.define(param.as_ref())?;
+        }
+
+        for statement in body {
+            statement.resolve(self)?;
+        }
+
+        self.end_scope();
+        Ok(())
+    }
+
+    /// Declares a new variable, makes it known to current scope.
+    pub fn declare(&mut self, name: &str) -> Result<(), ResolveError> {
+        if let Some(scope) = self.scopes.last_mut() {
+            if scope.contains_key(name) {
+                return Err(ResolveError::AlreadyInScope(name.to_string()));
+            }
+            scope.insert(name.to_string(), Variable::new(scope.len()));
+        }
+        Ok(())
+    }
+
+    /// Marks a variable as initialized / defined.
+    pub fn define(&mut self, name: &str) -> Result<(), ResolveError> {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope
+                .entry(name.to_string())
+                .and_modify(|variable| variable.is_defined = true);
+        }
+        Ok(())
+    }
+
+    /// Open a new scope.
+    ///
+    /// Variables declared at the top are not tracked in local scopes.
+    pub fn begin_scope(&mut self) {
+        self.scopes.push(Scope::new());
+    }
+
+    /// Ends / removes the current scope.
+    ///
+    /// Only used for local block scopes.
+    pub fn end_scope(&mut self) {
+        debug_assert!(!self.scopes.is_empty());
+        self.scopes.pop();
+    }
+}
+
+impl VariablesResolver for Spanned<Statement> {
+    fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError> {
+        let Spanned {
+            value: statement, ..
+        } = self;
+        match statement {
+            Statement::Dummy => (),
+            Statement::Print(expr) => expr.resolve(resolver)?,
+            Statement::Return(expr) => {
+                if resolver.scopes.is_empty() {
+                    return Err(ResolveError::InvalidReturn);
+                }
+                if let Some(expr) = expr {
+                    expr.resolve(resolver)?;
+                }
+            }
+            Statement::Expression(expr) => {
+                expr.resolve(resolver)?;
+            }
+            Statement::VarDeclaration {
+                variable,
+                initializer,
+            } => {
+                resolver.declare(variable.as_ref())?;
+                if let Some(initializer) = initializer {
+                    initializer.resolve(resolver)?;
+                }
+                resolver.define(variable.as_ref())?;
+            }
+            Statement::Block(statements) => {
+                resolver.begin_scope();
+                resolver.resolve(statements)?;
+                resolver.end_scope();
+            }
+            Statement::If {
+                condition,
+                then_,
+                else_,
+            } => {
+                condition.resolve(resolver)?;
+                then_.resolve(resolver)?;
+                if let Some(else_) = else_ {
+                    else_.resolve(resolver)?;
+                }
+            }
+            Statement::While { condition, body } => {
+                condition.resolve(resolver)?;
+                body.resolve(resolver)?;
+            }
+            Statement::For(statement) => {
+                statement.init.resolve(resolver)?;
+                if let Some(condition) = &statement.condition {
+                    condition.resolve(resolver)?;
+                }
+                if let Some(increment) = &statement.increment {
+                    increment.resolve(resolver)?;
+                }
+                statement.statement.resolve(resolver)?;
+            }
+            Statement::FunDeclaration(name, arguments, body) => {
+                resolver.declare(name.as_ref())?;
+                resolver.define(name.as_ref())?;
+                resolver.resolve_function(arguments.as_slice(), body)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl VariablesResolver for Spanned<Expr> {
+    fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError> {
+        let Spanned { value: expr, .. } = self;
+        match expr {
+            Expr::Error(_) => {}
+            Expr::Literal(_) => {}
+            Expr::Binary(expr) => {
+                expr.left.resolve(resolver)?;
+                expr.right.resolve(resolver)?;
+            }
+            Expr::Logical(expr) => {
+                expr.left.resolve(resolver)?;
+                expr.right.resolve(resolver)?;
+            }
+            Expr::Unary(expr) => {
+                expr.right.resolve(resolver)?;
+            }
+            Expr::Variable { variable } => {
+                if let Some(scope) = resolver.scopes.last()
+                    && let Some(Variable {
+                        is_defined: false, ..
+                    }) = scope.get(variable.as_ref())
+                {
+                    return Err(ResolveError::FoundInInitializer(variable.to_string()));
+                }
+
+                resolver.resolve_local(self, variable.as_ref())?;
+            }
+            Expr::Group(group) => {
+                group.expr.resolve(resolver)?;
+            }
+            Expr::Assignment(assignment) => {
+                assignment.right.resolve(resolver)?;
+                resolver.resolve_local(self, assignment.variable.as_ref())?;
+            }
+            Expr::FnCall(call) => {
+                // call.callee.resolve(resolver)?;
+                for arg in &call.arguments {
+                    arg.resolve(resolver)?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ci_parser::LoxParser;
+
+    use crate::{Interpreter, Resolver, resolver::ResolveError};
+
+    /// Helper method to resolve parsed Lox source.
+    fn resolve(source: &str) -> Result<(), ResolveError> {
+        let statements = LoxParser::scan(source)
+            .parse_program()
+            .expect("Failed to parse program");
+
+        let mut interpreter = Interpreter::new();
+        let mut resolver = Resolver::new(&mut interpreter);
+        resolver.resolve(&statements)
+    }
+
+    #[test]
+    fn resolve_fails_with_top_level_return_statement() {
+        let source = r#"
+            var language = "lox";
+            return language;
+        "#;
+        assert!(matches!(resolve(source), Err(ResolveError::InvalidReturn)))
+    }
+
+    #[test]
+    fn resolve_fails_when_shadowing_variable() {
+        let source = r#"
+            var a = "outer";
+            {
+                var a = a;
+            }
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::FoundInInitializer(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_fails_with_duplicate_var_definitions() {
+        let source = r#"
+            fun bad() {
+                var a = "first";
+                var a = "second";
+            }
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::AlreadyInScope(_))
+        ));
+    }
+}

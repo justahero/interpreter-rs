@@ -1,15 +1,34 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use ci_parser::{Spanned, Statement};
+use ci_parser::{Expr, Spanned, Statement};
 
 use crate::{Clock, Environment, Execute, RuntimeError, Value};
+
+#[derive(Debug)]
+pub(crate) struct LocalInfo {
+    pub distance: usize,
+    pub _slot: usize,
+}
+
+impl LocalInfo {
+    pub fn new(distance: usize, slot: usize) -> Self {
+        Self {
+            distance,
+            _slot: slot,
+        }
+    }
+}
 
 /// The interpreter that runs the syntax tree and manages environments.
 #[derive(Debug)]
 pub struct Interpreter {
     /// The stack of local environments,
-    /// TODO: change to `Rc<RefCell<Environment>>`, pass this to execute & evaluate
     environment: Rc<RefCell<Environment>>,
+    /// The global environment
+    globals: Rc<RefCell<Environment>>,
+    /// A map of all resolved local variables, by expression id to distance & slots
+    /// TODO: change usize to a NewType, e.g. ExprId
+    locals: HashMap<usize, LocalInfo>,
 }
 
 impl Default for Interpreter {
@@ -22,9 +41,12 @@ impl Interpreter {
     pub fn new() -> Self {
         let globals = Environment::new();
         globals.define("clock", Some(Value::Callable(Box::new(Clock::new()))));
+        let globals = Rc::new(RefCell::new(globals));
 
         Self {
-            environment: Rc::new(RefCell::new(globals)),
+            globals: globals.clone(),
+            environment: globals.clone(),
+            locals: HashMap::new(),
         }
     }
 
@@ -47,19 +69,44 @@ impl Interpreter {
 
         Ok(())
     }
+
+    /// Resolves a variable with distance to found scope.
+    pub fn resolve(&mut self, expr: &Spanned<Expr>, distance: usize, slot: usize) {
+        self.locals
+            .insert(expr.id(), LocalInfo::new(distance, slot));
+    }
+
+    /// Looks up a previously declared & defined variable, then accesses it
+    pub fn lookup_variable(&self, name: &str, expr: &Spanned<Expr>) -> Result<Value, RuntimeError> {
+        match self.locals.get(&expr.id()) {
+            Some(info) => {
+                // local variable
+                Ok(self.environment.borrow().get_at(info.distance, name)?)
+            }
+            None => {
+                // global variable
+                Ok(self.globals.borrow().get(name)?)
+            }
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use ci_parser::LoxParser;
 
-    use crate::{Interpreter, RuntimeError};
+    use crate::{Interpreter, Resolver, RuntimeError};
 
     /// Helper function to parse source, then interpret it
     fn interpret(source: &str) -> Result<(), Vec<RuntimeError>> {
         let parser = LoxParser::scan(source);
         let statements = parser.parse_program().expect("Failed to parse program");
-        Interpreter::new().interpret(statements)
+        let mut interpreter = Interpreter::new();
+
+        let result = Resolver::new(&mut interpreter).resolve(&statements);
+        result.expect("Failed to resolve values");
+
+        interpreter.interpret(statements)
     }
 
     #[test]
@@ -148,6 +195,22 @@ mod tests {
             var counter = makeCounter();
             counter(); // "1".
             counter(); // "2".
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_ambiguous_nested_closure() {
+        let source = r#"
+        var a = "global";
+        {
+            fun showA() {
+                print a;
+            }
+            showA();
+            var a = "block";
+            showA();
+        }
         "#;
         assert!(interpret(source).is_ok());
     }
