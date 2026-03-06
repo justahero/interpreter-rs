@@ -1,19 +1,19 @@
 use std::collections::HashMap;
 
-use ci_parser::{Expr, Spanned, Statement};
+use ci_parser::{Expr, Spanned, Statement, Variable};
 
 use crate::Interpreter;
 
-pub type Scope = HashMap<String, Variable>;
+pub type Scope = HashMap<String, LocalVariable>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ResolveError {
     #[error("Can't read local variable '{}' in its own initializer.", _0)]
-    FoundInInitializer(String),
+    FoundInInitializer(Spanned<Variable>),
     #[error("Variable with the name '{}' already in scope.", _0)]
-    AlreadyInScope(String),
+    AlreadyInScope(Spanned<Variable>),
     #[error("Can't return from top-level code.")]
-    InvalidReturn,
+    InvalidReturn(Spanned<Statement>),
 }
 
 /// To walk syntax node and resolve variables.
@@ -23,14 +23,14 @@ pub trait VariablesResolver {
 
 /// A type to mark a variable as resolved.
 #[derive(Debug)]
-pub struct Variable {
+pub struct LocalVariable {
     /// The variable is marked as defined (when initialized)
     pub is_defined: bool,
     /// The associated slot.
     pub slot: usize,
 }
 
-impl Variable {
+impl LocalVariable {
     pub fn new(slot: usize) -> Self {
         Self {
             slot,
@@ -79,12 +79,12 @@ impl<'a> Resolver<'a> {
     /// Resolves the content of a function
     pub fn resolve_function(
         &mut self,
-        params: &[Spanned<ci_parser::Variable>],
+        params: &[Spanned<Variable>],
         body: &[Spanned<Statement>],
     ) -> Result<(), ResolveError> {
         self.begin_scope();
         for param in params.iter() {
-            self.declare(param.as_ref())?;
+            self.declare(param.clone())?;
             self.define(param.as_ref())?;
         }
 
@@ -97,12 +97,13 @@ impl<'a> Resolver<'a> {
     }
 
     /// Declares a new variable, makes it known to current scope.
-    pub fn declare(&mut self, name: &str) -> Result<(), ResolveError> {
+    pub fn declare(&mut self, variable: Spanned<Variable>) -> Result<(), ResolveError> {
+        let name = variable.as_ref().to_string();
         if let Some(scope) = self.scopes.last_mut() {
-            if scope.contains_key(name) {
-                return Err(ResolveError::AlreadyInScope(name.to_string()));
+            if scope.contains_key(&name) {
+                return Err(ResolveError::AlreadyInScope(variable));
             }
-            scope.insert(name.to_string(), Variable::new(scope.len()));
+            scope.insert(name, LocalVariable::new(scope.len()));
         }
         Ok(())
     }
@@ -143,7 +144,7 @@ impl VariablesResolver for Spanned<Statement> {
             Statement::Print(expr) => expr.resolve(resolver)?,
             Statement::Return(expr) => {
                 if resolver.scopes.is_empty() {
-                    return Err(ResolveError::InvalidReturn);
+                    return Err(ResolveError::InvalidReturn(self.clone()));
                 }
                 if let Some(expr) = expr {
                     expr.resolve(resolver)?;
@@ -156,7 +157,7 @@ impl VariablesResolver for Spanned<Statement> {
                 variable,
                 initializer,
             } => {
-                resolver.declare(variable.as_ref())?;
+                resolver.declare(variable.clone())?;
                 if let Some(initializer) = initializer {
                     initializer.resolve(resolver)?;
                 }
@@ -192,9 +193,9 @@ impl VariablesResolver for Spanned<Statement> {
                 }
                 statement.statement.resolve(resolver)?;
             }
-            Statement::FunDeclaration(name, arguments, body) => {
-                resolver.declare(name.as_ref())?;
-                resolver.define(name.as_ref())?;
+            Statement::FunDeclaration(variable, arguments, body) => {
+                resolver.declare(variable.clone())?;
+                resolver.define(variable.as_ref())?;
                 resolver.resolve_function(arguments.as_slice(), body)?;
             }
         }
@@ -221,11 +222,11 @@ impl VariablesResolver for Spanned<Expr> {
             }
             Expr::Variable { variable } => {
                 if let Some(scope) = resolver.scopes.last()
-                    && let Some(Variable {
+                    && let Some(LocalVariable {
                         is_defined: false, ..
                     }) = scope.get(variable.as_ref())
                 {
-                    return Err(ResolveError::FoundInInitializer(variable.to_string()));
+                    return Err(ResolveError::FoundInInitializer(variable.clone()));
                 }
 
                 resolver.resolve_local(self, variable.as_ref())?;
@@ -271,7 +272,10 @@ mod tests {
             var language = "lox";
             return language;
         "#;
-        assert!(matches!(resolve(source), Err(ResolveError::InvalidReturn)))
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::InvalidReturn(_))
+        ))
     }
 
     #[test]
