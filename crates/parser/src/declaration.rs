@@ -28,9 +28,21 @@ pub fn class_declaration<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
+    let parameters = ident()
+        .separated_by(just(Token::Comma))
+        .collect::<Vec<_>>()
+        .labelled("parameters");
+    let method_decl = ident().then(parameters.clone());
+
     just(Token::ClassKw)
         .ignore_then(ident())
-        .map_with(|name, e| Statement::class_decl(name).with_span(e.span()))
+        .then(
+            method_decl
+                .repeated()
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::LeftBrace), just(Token::RightBrace)),
+        )
+        .map_with(|(name, _methods), e| Statement::class_decl(name).with_span(e.span()))
 }
 
 #[cfg(test)]
@@ -57,6 +69,14 @@ mod tests {
     fn parses_variables() {
         assert!(parse_var_decl("var language;").is_ok());
         assert!(parse_var_decl("var language = \"lox\";").is_ok());
+    }
+
+    #[test]
+    fn parses_empty_class() {
+        let source = r#"
+            class Empty {}
+        "#;
+        assert!(parse_class_decl(source).is_ok());
     }
 
     #[test]
