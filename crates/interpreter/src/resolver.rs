@@ -212,7 +212,10 @@ impl VariablesResolver for Spanned<Statement> {
                 resolver.define(name.as_ref())?;
                 resolver.resolve_function(parameters.as_slice(), statements)?;
             }
-            Statement::ClassDeclaraion { .. } => {}
+            Statement::ClassDeclaraion { name, .. } => {
+                resolver.declare(name.clone())?;
+                resolver.define(name.as_ref())?;
+            }
         }
         Ok(())
     }

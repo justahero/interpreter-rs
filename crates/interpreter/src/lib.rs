@@ -28,6 +28,26 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone {
     fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
 }
 
+#[derive(Debug, Clone)]
+pub struct LoxClass {
+    /// The name of the class
+    pub name: String,
+}
+
+impl LoxClass {
+    pub fn new(name: &str) -> Self {
+        Self {
+            name: name.to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for LoxClass {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name)
+    }
+}
+
 /// Represents a Value for evaluating literals / primary inputs in Rust.
 ///
 /// Covers all supported types in Lox.
@@ -43,6 +63,8 @@ pub enum Value {
     String(String),
     /// A callable function
     Callable(Box<dyn LoxCallable>),
+    /// A class definition
+    Class(Box<LoxClass>),
 }
 
 impl Value {
@@ -53,6 +75,7 @@ impl Value {
             Value::Number(_) => String::from("number"),
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
+            Value::Class(_) => String::from("class"),
         }
     }
 
@@ -73,6 +96,7 @@ impl std::fmt::Display for Value {
             Value::Number(value) => write!(f, "{value}"),
             Value::String(string) => write!(f, "{string}"),
             Value::Callable(callable) => write!(f, "{callable}"),
+            Value::Class(klass) => write!(f, "{klass}"),
         }
     }
 }

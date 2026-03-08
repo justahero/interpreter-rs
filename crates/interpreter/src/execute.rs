@@ -2,7 +2,9 @@ use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{ForLoopStmt, Function, Statement};
 
-use crate::{Environment, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction};
+use crate::{
+    Environment, LoxClass, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction,
+};
 
 /// Trait to execute statements.
 pub trait Execute {
@@ -100,7 +102,13 @@ impl Execute for Statement {
                     .borrow()
                     .define(name.as_ref(), Some(Value::callable(function)));
             }
-            Statement::ClassDeclaraion { .. } => {}
+            Statement::ClassDeclaraion { name, .. } => {
+                environment.borrow().define(name.as_ref(), None);
+                let klass = LoxClass::new(name.as_ref());
+                environment
+                    .borrow()
+                    .assign(name.as_ref(), Value::Class(Box::new(klass)))?;
+            }
         }
         Ok(Value::Nil)
     }

@@ -48,6 +48,7 @@ pub enum Expr {
     Assignment(Box<AssignmentExpr>),
     /// A function call
     FnCall(Box<FnCallExpr>),
+    // TODO: add a class call?
 }
 
 impl std::fmt::Display for Expr {
