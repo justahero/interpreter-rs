@@ -1,3 +1,4 @@
+mod class;
 mod environment;
 mod error;
 mod evaluate;
@@ -18,6 +19,8 @@ pub use interpreter::Interpreter;
 pub use native::Clock;
 pub use resolver::{ResolveError, Resolver};
 
+use crate::class::{LoxClass, LoxInstance};
+
 dyn_clone::clone_trait_object!(LoxCallable);
 
 /// Trait to represent a callable type, e.g. function.
@@ -26,26 +29,6 @@ pub trait LoxCallable: std::fmt::Display + std::fmt::Debug + DynClone {
     fn arity(&self) -> usize;
     /// Call the function.
     fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError>;
-}
-
-#[derive(Debug, Clone)]
-pub struct LoxClass {
-    /// The name of the class
-    pub name: String,
-}
-
-impl LoxClass {
-    pub fn new(name: &str) -> Self {
-        Self {
-            name: name.to_string(),
-        }
-    }
-}
-
-impl std::fmt::Display for LoxClass {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.name)
-    }
 }
 
 /// Represents a Value for evaluating literals / primary inputs in Rust.
@@ -63,8 +46,8 @@ pub enum Value {
     String(String),
     /// A callable function
     Callable(Box<dyn LoxCallable>),
-    /// A class definition
-    Class(Box<LoxClass>),
+    /// A class instance
+    Instance(Box<LoxInstance>),
 }
 
 impl Value {
@@ -75,7 +58,7 @@ impl Value {
             Value::Number(_) => String::from("number"),
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
-            Value::Class(_) => String::from("class"),
+            Value::Instance(_) => String::from("instance"),
         }
     }
 
@@ -96,7 +79,7 @@ impl std::fmt::Display for Value {
             Value::Number(value) => write!(f, "{value}"),
             Value::String(string) => write!(f, "{string}"),
             Value::Callable(callable) => write!(f, "{callable}"),
-            Value::Class(klass) => write!(f, "{klass}"),
+            Value::Instance(instance) => write!(f, "{instance}"),
         }
     }
 }

@@ -107,7 +107,7 @@ impl Execute for Statement {
                 let klass = LoxClass::new(name.as_ref());
                 environment
                     .borrow()
-                    .assign(name.as_ref(), Value::Class(Box::new(klass)))?;
+                    .assign(name.as_ref(), Value::Callable(Box::new(klass)))?;
             }
         }
         Ok(Value::Nil)

@@ -62,7 +62,9 @@ mod tests {
         let result = Resolver::new(&mut interpreter).resolve(&statements);
         result.expect("Failed to resolve values");
 
-        interpreter.interpret(statements)
+        let x = interpreter.interpret(statements);
+        dbg!(&x);
+        x
     }
 
     #[test]
@@ -179,6 +181,16 @@ mod tests {
                 return fib(n - 2) + fib(n - 1);
             }
             print fib(3);
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_minimal_class_declaration() {
+        let source = r#"
+            class Bagel {}
+            var bagel = Bagel();
+            print bagel;
         "#;
         assert!(interpret(source).is_ok());
     }
