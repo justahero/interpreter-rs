@@ -156,6 +156,10 @@ impl Evaluate for FnCallExpr {
         let Self { callee, arguments } = self;
 
         match environment.borrow().get(&callee.to_string()) {
+            Ok(Value::Instance(_instance)) => {
+                // TODO
+                Ok(Value::Nil)
+            }
             Ok(Value::Callable(callable)) => {
                 if callable.arity() != arguments.len() {
                     return Err(FunctionArgumentsError::new(

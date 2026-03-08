@@ -41,6 +41,31 @@ impl ForLoopStmt {
     }
 }
 
+/// Represents a function type with name, arguments and body statements.
+#[derive(Debug, Clone)]
+pub struct Function {
+    /// Name of the function
+    pub name: Spanned<Variable>,
+    /// The list of parameters
+    pub parameters: Vec<Spanned<Variable>>,
+    /// The list of statements inside the body
+    pub statements: Vec<Spanned<Statement>>,
+}
+
+impl Function {
+    pub fn new(
+        name: Spanned<Variable>,
+        parameters: Vec<Spanned<Variable>>,
+        statements: Vec<Spanned<Statement>>,
+    ) -> Self {
+        Self {
+            name,
+            parameters,
+            statements,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum Statement {
     /// Debug or Dummy statement
@@ -72,11 +97,14 @@ pub enum Statement {
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
-    FunDeclaration(
-        Spanned<Variable>,
-        Vec<Spanned<Variable>>,
-        Vec<Spanned<Statement>>,
-    ),
+    FunDeclaration(Box<Function>),
+    /// A class declaration
+    ClassDeclaraion {
+        /// The name of the class.
+        name: Spanned<Variable>,
+        /// The list of methods.
+        methods: Vec<Spanned<Function>>,
+    },
 }
 
 impl Statement {
@@ -104,12 +132,23 @@ impl Statement {
 
     pub fn fun_decl(
         ident: ChumskySpanned<Variable>,
-        arguments: Vec<ChumskySpanned<Variable>>,
+        parameters: Vec<ChumskySpanned<Variable>>,
         body: Vec<ChumskySpanned<Statement>>,
     ) -> Self {
-        let arguments = arguments.into_iter().map(From::from).collect::<Vec<_>>();
+        let parameters = parameters.into_iter().map(From::from).collect::<Vec<_>>();
         let body = body.into_iter().map(From::from).collect::<Vec<_>>();
-        Self::FunDeclaration(ident.into(), arguments, body)
+        Self::FunDeclaration(Box::new(Function::new(ident.into(), parameters, body)))
+    }
+
+    pub fn class_decl(
+        name: ChumskySpanned<Variable>,
+        methods: Vec<ChumskySpanned<Function>>,
+    ) -> Self {
+        let methods = methods.into_iter().map(From::from).collect::<Vec<_>>();
+        Self::ClassDeclaraion {
+            name: name.into(),
+            methods,
+        }
     }
 
     pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
@@ -223,6 +262,7 @@ where
         let mut if_stmt = Recursive::declare();
         let mut while_stmt = Recursive::declare();
         let mut fun_decl = Recursive::declare();
+        let mut class_decl = Recursive::declare();
 
         // TODO: re-evaluate, the declarations and `statement` rule seem a little off, clean up.
         stmt.define({
@@ -233,6 +273,20 @@ where
                 .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
                 .map_with(|statements, e| Statement::block(statements).with_span(e.span()))
                 .labelled("block");
+
+            // A list of parameters
+            let parameters = ident()
+                .separated_by(just(Token::Comma))
+                .collect::<Vec<_>>()
+                .labelled("parameters");
+
+            // A function / method body
+            let body = expr
+                .clone()
+                .repeated()
+                .collect::<Vec<_>>()
+                .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
+                .labelled("body");
 
             // statement rule
             let statement = expression_stmt()
@@ -283,29 +337,52 @@ where
             });
 
             fun_decl.define({
-                let parameters = ident()
-                    .separated_by(just(Token::Comma))
-                    .collect::<Vec<_>>()
-                    .labelled("parameters");
-
-                let body = expr
-                    .clone()
-                    .repeated()
-                    .collect::<Vec<_>>()
-                    .delimited_by(just(Token::LeftBrace), just(Token::RightBrace))
-                    .labelled("body");
-
                 just(Token::FunKw)
                     .ignore_then(ident())
-                    .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
-                    .then(body)
-                    .map_with(|((ident, statements), body), e| {
-                        Statement::fun_decl(ident, statements, body).with_span(e.span())
+                    .then(
+                        parameters
+                            .clone()
+                            .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                    )
+                    .then(body.clone())
+                    .map_with(|((ident, parameters), body), e| {
+                        Statement::fun_decl(ident, parameters, body).with_span(e.span())
                     })
             });
 
+            // class declaration
+            class_decl.define({
+                let method_decl = ident()
+                    .then(
+                        parameters
+                            .clone()
+                            .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                    )
+                    .then(body.clone())
+                    .map(|((name, parameters), body)| {
+                        let parameters = parameters.into_iter().map(From::from).collect::<Vec<_>>();
+                        let body = body.into_iter().map(From::from).collect::<Vec<_>>();
+                        Function::new(name.into(), parameters, body)
+                    })
+                    .spanned()
+                    .labelled("method");
+
+                just(Token::ClassKw)
+                    .ignore_then(ident())
+                    .then(
+                        method_decl
+                            .repeated()
+                            .collect::<Vec<_>>()
+                            .delimited_by(just(Token::LeftBrace), just(Token::RightBrace)),
+                    )
+                    .map_with(|(name, methods), e| {
+                        Statement::class_decl(name, methods).with_span(e.span())
+                    })
+                    .labelled("class")
+            });
+
             // declaration rule
-            statement.or(var_declaration()).or(fun_decl)
+            class_decl.or(var_declaration()).or(fun_decl).or(statement)
         });
 
         stmt
@@ -414,5 +491,41 @@ mod tests {
         assert!(parse_stmt("return;").is_ok());
         assert!(parse_stmt("return true;").is_ok());
         assert!(parse_stmt("return (1 + 2);").is_ok());
+    }
+
+    #[test]
+    fn parses_empty_class() {
+        let source = r#"
+            class Empty {}
+        "#;
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_class_with_single_method() {
+        let source = r#"
+            class Single {
+                hello(n) {
+                    print n;
+                }
+            }
+        "#;
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_class_declaration_with_methods() {
+        let source = r#"
+            class Breakfast {
+                cook() {
+                    print "Eggs a-fryin'!";
+                }
+
+                serve(who) {
+                    print "Enjoy your breakfast, " + who + ".";
+                }
+            }
+        "#;
+        assert!(parse_stmt(source).is_ok());
     }
 }

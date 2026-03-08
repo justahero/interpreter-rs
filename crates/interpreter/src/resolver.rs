@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ci_parser::{Expr, Spanned, Statement, Variable};
+use ci_parser::{Expr, Function, Spanned, Statement, Variable};
 
 use crate::Interpreter;
 
@@ -202,10 +202,19 @@ impl VariablesResolver for Spanned<Statement> {
                 }
                 statement.statement.resolve(resolver)?;
             }
-            Statement::FunDeclaration(variable, arguments, body) => {
-                resolver.declare(variable.clone())?;
-                resolver.define(variable.as_ref())?;
-                resolver.resolve_function(arguments.as_slice(), body)?;
+            Statement::FunDeclaration(fun) => {
+                let Function {
+                    name,
+                    parameters,
+                    statements,
+                } = fun.as_ref();
+                resolver.declare(name.clone())?;
+                resolver.define(name.as_ref())?;
+                resolver.resolve_function(parameters.as_slice(), statements)?;
+            }
+            Statement::ClassDeclaraion { name, .. } => {
+                resolver.declare(name.clone())?;
+                resolver.define(name.as_ref())?;
             }
         }
         Ok(())

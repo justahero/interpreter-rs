@@ -1,3 +1,4 @@
+mod class;
 mod environment;
 mod error;
 mod evaluate;
@@ -17,6 +18,8 @@ pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
 pub use resolver::{ResolveError, Resolver};
+
+use crate::class::{LoxClass, LoxInstance};
 
 dyn_clone::clone_trait_object!(LoxCallable);
 
@@ -43,6 +46,8 @@ pub enum Value {
     String(String),
     /// A callable function
     Callable(Box<dyn LoxCallable>),
+    /// A class instance
+    Instance(Box<LoxInstance>),
 }
 
 impl Value {
@@ -53,6 +58,7 @@ impl Value {
             Value::Number(_) => String::from("number"),
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
+            Value::Instance(_) => String::from("instance"),
         }
     }
 
@@ -73,6 +79,7 @@ impl std::fmt::Display for Value {
             Value::Number(value) => write!(f, "{value}"),
             Value::String(string) => write!(f, "{string}"),
             Value::Callable(callable) => write!(f, "{callable}"),
+            Value::Instance(instance) => write!(f, "{instance}"),
         }
     }
 }
