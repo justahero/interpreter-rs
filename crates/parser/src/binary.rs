@@ -384,6 +384,13 @@ mod tests {
     }
 
     #[test]
+    fn parses_instance_fields() {
+        assert!(parse("hello.world").is_ok());
+        assert!(parse("lisa.marge.simpsons(maggie)").is_ok());
+        assert!(parse("hello.test(n)").is_ok());
+    }
+
+    #[test]
     fn parses_logical_operators() {
         assert!(parse("true and false").is_ok());
         assert!(parse("(1 + 2) or (3 * 4)").is_ok());
