@@ -10,7 +10,10 @@ use chumsky::{
 use ci_scanner::Token;
 
 use crate::{
-    Expr, Spanned, Variable, declaration::var_declaration, literal::ident, parser::expression,
+    Expr, Spanned, Variable,
+    declaration::{class_declaration, var_declaration},
+    literal::ident,
+    parser::expression,
 };
 
 #[derive(Debug, Clone)]
@@ -37,6 +40,31 @@ impl ForLoopStmt {
             condition,
             increment,
             statement,
+        }
+    }
+}
+
+/// Represents a function type with name, arguments and body statements.
+#[derive(Debug, Clone)]
+pub struct Function {
+    /// Name of the function
+    pub name: Spanned<Variable>,
+    /// The list of parameters
+    pub parameters: Vec<Spanned<Variable>>,
+    /// The list of statements inside the body
+    pub statements: Vec<Spanned<Statement>>,
+}
+
+impl Function {
+    pub fn new(
+        name: Spanned<Variable>,
+        parameters: Vec<Spanned<Variable>>,
+        statements: Vec<Spanned<Statement>>,
+    ) -> Self {
+        Self {
+            name,
+            parameters,
+            statements,
         }
     }
 }
@@ -72,11 +100,14 @@ pub enum Statement {
     /// For loop statement
     For(Box<ForLoopStmt>),
     /// A function declaration
-    FunDeclaration(
-        Spanned<Variable>,
-        Vec<Spanned<Variable>>,
-        Vec<Spanned<Statement>>,
-    ),
+    FunDeclaration(Box<Function>),
+    /// A class declaration
+    ClassDeclaraion {
+        /// The name of the class.
+        name: Spanned<Variable>,
+        /// The list of functions.
+        functions: Vec<Function>,
+    },
 }
 
 impl Statement {
@@ -104,12 +135,19 @@ impl Statement {
 
     pub fn fun_decl(
         ident: ChumskySpanned<Variable>,
-        arguments: Vec<ChumskySpanned<Variable>>,
+        parameters: Vec<ChumskySpanned<Variable>>,
         body: Vec<ChumskySpanned<Statement>>,
     ) -> Self {
-        let arguments = arguments.into_iter().map(From::from).collect::<Vec<_>>();
+        let parameters = parameters.into_iter().map(From::from).collect::<Vec<_>>();
         let body = body.into_iter().map(From::from).collect::<Vec<_>>();
-        Self::FunDeclaration(ident.into(), arguments, body)
+        Self::FunDeclaration(Box::new(Function::new(ident.into(), parameters, body)))
+    }
+
+    pub fn class_decl(name: ChumskySpanned<Variable>) -> Self {
+        Self::ClassDeclaraion {
+            name: name.into(),
+            functions: Vec::new(),
+        }
     }
 
     pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
@@ -299,13 +337,16 @@ where
                     .ignore_then(ident())
                     .then(parameters.delimited_by(just(Token::LeftParen), just(Token::RightParen)))
                     .then(body)
-                    .map_with(|((ident, statements), body), e| {
-                        Statement::fun_decl(ident, statements, body).with_span(e.span())
+                    .map_with(|((ident, parameters), body), e| {
+                        Statement::fun_decl(ident, parameters, body).with_span(e.span())
                     })
             });
 
             // declaration rule
-            statement.or(var_declaration()).or(fun_decl)
+            class_declaration()
+                .or(var_declaration())
+                .or(fun_decl)
+                .or(statement)
         });
 
         stmt
