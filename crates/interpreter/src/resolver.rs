@@ -262,6 +262,9 @@ impl VariablesResolver for Spanned<Expr> {
                     arg.resolve(resolver)?;
                 }
             }
+            Expr::Get { expr, name } => {
+                todo!("")
+            }
         }
         Ok(())
     }

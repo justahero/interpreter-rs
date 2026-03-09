@@ -27,6 +27,14 @@ impl AsRef<str> for Variable {
     }
 }
 
+impl From<Spanned<Variable>> for crate::Spanned<Expr> {
+    fn from(variable: Spanned<Variable>) -> Self {
+        let span = variable.span.into_range();
+        let variable = crate::Spanned::new(variable.inner.clone(), span.clone());
+        crate::Spanned::new(Expr::Variable { variable }, span)
+    }
+}
+
 /// Main Expression type.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -103,11 +111,21 @@ impl Expr {
         Self::Assignment(Box::new(AssignmentExpr::new(variable.into(), rhs.into())))
     }
 
-    pub fn call(callee: Spanned<Expr>, arguments: Option<Vec<Spanned<Expr>>>) -> Self {
+    pub fn get(expr: Spanned<Expr>, name: Spanned<Variable>) -> Self {
+        Self::Get {
+            name: name.into(),
+            expr: Box::new(expr.into()),
+        }
+    }
+
+    pub fn call<E>(callee: E, arguments: Option<Vec<Spanned<Expr>>>) -> Self
+    where
+        E: Into<crate::Spanned<Expr>>,
+    {
         let arguments = arguments
             .unwrap_or_default()
             .into_iter()
-            .map(|arg| arg.into())
+            .map(From::from)
             .collect::<Vec<_>>();
 
         Self::FnCall(Box::new(FnCallExpr::new(callee.into(), arguments)))

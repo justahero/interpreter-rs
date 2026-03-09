@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use crate::Spanned;
+use crate::{Spanned, Variable, literal::ident};
 use chumsky::{
     Parser,
     error::Rich,
@@ -168,6 +168,13 @@ impl std::fmt::Display for LogicalExpr {
     }
 }
 
+/// Helper type to differentiate between property and function call.
+#[derive(Debug)]
+pub enum Property {
+    Ident(ChumskySpanned<Variable>),
+    Call(ChumskySpanned<Variable>, Option<Vec<ChumskySpanned<Expr>>>),
+}
+
 const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 
 /// Combines all possible binary expression parsers with precedence.
@@ -200,7 +207,6 @@ where
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map_with(|expr, e| Expr::group(expr).with_span(e.span()));
 
-        // let unary = parenthesized.or(unary_expr());
         call.define({
             let arguments = p
                 .clone()
@@ -208,6 +214,19 @@ where
                 .at_most(MAX_NUMBER_OF_ARGUMENTS)
                 .collect::<Vec<_>>()
                 .labelled("function args");
+
+            let method = ident()
+                .then(
+                    arguments
+                        .clone()
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map(|(callee, arguments)| Property::Call(callee, arguments))
+                .spanned()
+                .labelled("method");
+
+            let ident = ident().map(Property::Ident).spanned().labelled("property");
 
             let call = primary()
                 .then(
@@ -220,7 +239,16 @@ where
                 })
                 .labelled("function call");
 
-            call.or(primary())
+            call.or(primary()).foldl_with(
+                just(Token::Dot).ignore_then(method.or(ident)).repeated(),
+                |expr, next: ChumskySpanned<Property>, e| match next.inner {
+                    Property::Ident(ident) => Expr::get(expr, ident).with_span(e.span()),
+                    Property::Call(callee, arguments) => {
+                        let get = Expr::get(expr, callee).with_span(e.span());
+                        Expr::call(get, arguments).with_span(e.span())
+                    }
+                },
+            )
         });
 
         (parenthesized.or(call)).pratt((
@@ -385,9 +413,11 @@ mod tests {
 
     #[test]
     fn parses_instance_fields() {
+        assert!(parse("primary").is_ok());
         assert!(parse("hello.world").is_ok());
         assert!(parse("lisa.marge.simpsons(maggie)").is_ok());
         assert!(parse("hello.test(n)").is_ok());
+        assert!(parse("egg.scramble(3).with(cheddar)").is_ok());
     }
 
     #[test]

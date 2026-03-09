@@ -49,6 +49,9 @@ impl Evaluate for Spanned<Expr> {
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
+            Expr::Get { expr, name } => {
+                todo!("")
+            }
             Expr::Error(_) => unreachable!(),
         }
     }
