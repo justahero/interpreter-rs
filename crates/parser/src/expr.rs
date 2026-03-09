@@ -46,9 +46,13 @@ pub enum Expr {
     Group(Box<GroupExpr>),
     /// An assignment expression
     Assignment(Box<AssignmentExpr>),
-    /// A function call
+    /// A function / method call
     FnCall(Box<FnCallExpr>),
     // TODO: add a class call?
+    Get {
+        expr: Box<crate::Spanned<Expr>>,
+        name: crate::Spanned<Variable>,
+    },
 }
 
 impl std::fmt::Display for Expr {
@@ -63,6 +67,7 @@ impl std::fmt::Display for Expr {
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::Get { .. } => todo!(),
         }
     }
 }
