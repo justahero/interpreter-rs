@@ -49,9 +49,12 @@ impl Evaluate for Spanned<Expr> {
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
-            Expr::Get { expr, name } => {
-                todo!("")
-            }
+            Expr::Get { expr, name } => match expr.evaluate(environment)? {
+                Value::Instance(instance) => instance.get(name.as_ref()),
+                _ => Err(RuntimeError::Error(
+                    "Only instances have properties.".to_string(),
+                )),
+            },
             Expr::Error(_) => unreachable!(),
         }
     }
