@@ -12,7 +12,7 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use chumsky::error::Rich;
+use chumsky::{error::Rich, span::Spanned as ChumskySpanned};
 use ci_scanner::Token;
 
 pub use assignment::AssignmentExpr;
@@ -25,8 +25,18 @@ pub use statement::{ForLoopStmt, Function, Statement};
 
 pub type Span = chumsky::span::SimpleSpan;
 
-pub type ExprResult<'tokens> = Result<chumsky::span::Spanned<Expr>, Vec<Rich<'tokens, Token>>>;
-pub type StmtResult<'tokens> = Result<chumsky::span::Spanned<Statement>, Vec<Rich<'tokens, Token>>>;
+pub type ExprResult<'tokens> = Result<ChumskySpanned<Expr>, Vec<Rich<'tokens, Token>>>;
+pub type StmtResult<'tokens> = Result<ChumskySpanned<Statement>, Vec<Rich<'tokens, Token>>>;
+
+/// The maximum number of arguments in parameters.
+const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
+
+/// Helper type to differentiate between property and function call.
+#[derive(Debug)]
+pub enum Property {
+    Ident(ChumskySpanned<Variable>),
+    Call(ChumskySpanned<Variable>, Option<Vec<ChumskySpanned<Expr>>>),
+}
 
 /// Type to represent some value with a span.
 #[derive(Debug, Clone, PartialEq)]
@@ -68,8 +78,8 @@ impl<T> std::ops::Deref for Spanned<T> {
     }
 }
 
-impl<T> From<chumsky::span::Spanned<T>> for Spanned<T> {
-    fn from(spanned: chumsky::span::Spanned<T>) -> Self {
+impl<T> From<ChumskySpanned<T>> for Spanned<T> {
+    fn from(spanned: ChumskySpanned<T>) -> Self {
         Self::new(spanned.inner, spanned.span.into_range())
     }
 }

@@ -1,4 +1,4 @@
-use crate::Spanned;
+use crate::{MAX_NUMBER_OF_ARGUMENTS, Property, Spanned, literal::primary};
 use chumsky::{
     Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
 };
@@ -34,11 +34,59 @@ pub fn assignment<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let assignment = ident()
-        .then(just(Token::Equal).ignore_then(equality()))
-        .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
+    let mut call = Recursive::declare();
 
-    assignment.or(equality())
+    recursive(|p| {
+        call.define({
+            let arguments = p
+                .clone()
+                .separated_by(just(Token::Comma))
+                .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                .collect::<Vec<_>>()
+                .labelled("function args");
+
+            let method = ident()
+                .then(
+                    arguments
+                        .clone()
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map(|(callee, arguments)| Property::Call(callee, arguments))
+                .spanned()
+                .labelled("method");
+
+            let ident = ident().map(Property::Ident).spanned().labelled("property");
+
+            let call = primary()
+                .then(
+                    arguments
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map_with(|(callee, arguments), e| {
+                    Expr::call(callee, arguments).with_span(e.span())
+                })
+                .labelled("function call");
+
+            call.or(primary()).foldl_with(
+                just(Token::Dot).ignore_then(method.or(ident)).repeated(),
+                |expr, next: ChumskySpanned<Property>, e| match next.inner {
+                    Property::Ident(ident) => Expr::get(expr, ident).with_span(e.span()),
+                    Property::Call(callee, arguments) => {
+                        let get = Expr::get(expr, callee).with_span(e.span());
+                        Expr::call(get, arguments).with_span(e.span())
+                    }
+                },
+            )
+        });
+
+        let assignment = ident()
+            .then(just(Token::Equal).ignore_then(equality()))
+            .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
+
+        assignment.or(equality())
+    })
 }
 
 #[cfg(test)]
