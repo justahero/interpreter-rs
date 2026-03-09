@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::{LoxCallable, RuntimeError, Value};
 
 /// Represents a single instance of a [`LoxClass`].
@@ -5,11 +7,24 @@ use crate::{LoxCallable, RuntimeError, Value};
 pub struct LoxInstance {
     /// Reference to the associated class definition.
     pub klass: LoxClass,
+    /// The set of instance fields
+    pub fields: HashMap<String, Value>,
 }
 
 impl LoxInstance {
     pub fn new(klass: LoxClass) -> Self {
-        Self { klass }
+        Self {
+            klass,
+            fields: HashMap::new(),
+        }
+    }
+
+    /// Returns the value of the field by name
+    pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
+        self.fields
+            .get(name)
+            .cloned()
+            .ok_or_else(|| RuntimeError::UndefinedField(name.to_string()))
     }
 }
 

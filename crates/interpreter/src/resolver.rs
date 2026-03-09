@@ -257,10 +257,13 @@ impl VariablesResolver for Spanned<Expr> {
                 resolver.resolve_local(self, assignment.variable.as_ref())?;
             }
             Expr::FnCall(call) => {
-                // call.callee.resolve(resolver)?;
+                call.callee.resolve(resolver)?;
                 for arg in &call.arguments {
                     arg.resolve(resolver)?;
                 }
+            }
+            Expr::Get { expr, .. } => {
+                expr.resolve(resolver)?;
             }
         }
         Ok(())

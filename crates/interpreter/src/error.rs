@@ -86,6 +86,8 @@ pub enum RuntimeError {
     BinaryOpMismatch(#[from] BinaryOpMismatchError),
     #[error("Undefined identifier {}", _0.value)]
     UndefinedIdent(Spanned<Variable>),
+    #[error("Undefined property '{}'", _0)]
+    UndefinedField(String),
     #[error("Unknown error occurred")]
     Unknown,
     /// Generic error, try to use specific errors.
