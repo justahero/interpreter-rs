@@ -69,6 +69,18 @@ whileStmt      → "while" "(" expression ")" statement ;
 block          → "{" declaration* "}" ;
 ```
 
+### Lexical Grammar
+
+The fundamental rules used by the scanner.
+
+```
+NUMBER         → DIGIT+ ( "." DIGIT+ )? ;
+STRING         → "\"" <any char except "\"">* "\"" ;
+IDENTIFIER     → ALPHA ( ALPHA | DIGIT )* ;
+ALPHA          → "a" ... "z" | "A" ... "Z" | "_" ;
+DIGIT          → "0" ... "9" ;
+```
+
 <!-- External references -->
 
 [`ariadne`]: https://github.com/zesterer/ariadne
