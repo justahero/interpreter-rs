@@ -19,7 +19,9 @@ impl LoxInstance {
         }
     }
 
-    /// Returns the value of the field by name
+    /// Returns the value of the field or the method by name
+    ///
+    /// NOTE: a field can shadow a method.
     pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
         if let Some(value) = self.fields.get(name) {
             return Ok(value.clone());
