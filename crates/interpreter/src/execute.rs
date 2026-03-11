@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use ci_parser::{ForLoopStmt, Function, Statement};
+use ci_parser::{ForLoopStmt, Statement};
 
 use crate::{
     Environment, LoxClass, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction,
@@ -82,20 +82,13 @@ impl Execute for Statement {
                     }
                 }
             }
-            Statement::FunDeclaration(fun) => {
-                let Function {
-                    name,
-                    parameters,
-                    statements,
-                } = fun.as_ref();
-
-                let name = name.clone();
-                let parameters = parameters.to_vec();
-                let body = statements.to_vec();
+            Statement::FunDeclaration(function) => {
+                let name = &function.as_ref().name;
 
                 // First the current environment is captured, passed as closure to the function
                 let closure = environment.clone();
-                let function = Box::new(LoxFunction::new(name.clone(), parameters, body, closure));
+                let function =
+                    Box::new(LoxFunction::new(function.as_ref().clone(), closure.clone()));
 
                 // then the function is stored in the environment itself, to be accessible.
                 environment

@@ -1,4 +1,4 @@
-use crate::{MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, literal::primary};
+use crate::{GetExpr, MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, literal::primary};
 use chumsky::{
     Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
 };
@@ -88,11 +88,14 @@ where
                     variable,
                     right: right.into(),
                 })),
-                Expr::Get { expr, name } => Expr::Set {
-                    expr,
-                    name,
-                    value: Box::new(right.into()),
-                },
+                Expr::Get(get) => {
+                    let GetExpr { name, expr } = *get;
+                    Expr::Set {
+                        expr: Box::new(expr),
+                        name,
+                        value: Box::new(right.into()),
+                    }
+                }
                 _ => Expr::Error(ParserError::new(
                     format!("Cannot assign to '{}'", left.inner),
                     left.span.start,

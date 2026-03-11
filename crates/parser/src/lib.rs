@@ -17,7 +17,7 @@ use ci_scanner::Token;
 
 pub use assignment::AssignmentExpr;
 pub use binary::{BinaryExpr, BinaryOp, FnCallExpr, LogicalExpr, LogicalOp, UnaryExpr, UnaryOp};
-pub use expr::{Expr, Variable};
+pub use expr::{Expr, GetExpr, Variable};
 pub use group::GroupExpr;
 pub use literal::Literal;
 pub use parser::LoxParser;
