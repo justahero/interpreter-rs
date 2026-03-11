@@ -24,7 +24,7 @@ impl LoxInstance {
         self.fields
             .get(name)
             .cloned()
-            .ok_or_else(|| RuntimeError::UndefinedField(name.to_string()))
+            .ok_or_else(|| RuntimeError::UndefinedProperty(name.to_string()))
     }
 
     /// Sets a value to a field.
