@@ -1,4 +1,6 @@
-use crate::{GetExpr, MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, literal::primary};
+use crate::{
+    MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, expr::GetExpr, literal::primary,
+};
 use chumsky::{
     Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
 };

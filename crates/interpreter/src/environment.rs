@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::PoisonError};
 
 use crate::Value;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, Clone)]
 #[error("Error with variable '{0}'", name)]
 pub struct EnvironmentError {
     pub name: String,
