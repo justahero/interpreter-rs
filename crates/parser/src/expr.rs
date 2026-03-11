@@ -35,6 +35,24 @@ impl From<Spanned<Variable>> for crate::Spanned<Expr> {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct GetExpr {
+    pub name: crate::Spanned<Variable>,
+    pub expr: crate::Spanned<Expr>,
+}
+
+impl GetExpr {
+    pub fn new(name: crate::Spanned<Variable>, expr: crate::Spanned<Expr>) -> Self {
+        Self { name, expr }
+    }
+}
+
+impl std::fmt::Display for GetExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "<method {}>", self.name)
+    }
+}
+
 /// Main Expression type.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -56,11 +74,8 @@ pub enum Expr {
     Assignment(Box<AssignmentExpr>),
     /// A function / method call
     FnCall(Box<FnCallExpr>),
-    /// A Get expression by name, e.g. `hello.world`
-    Get {
-        expr: Box<crate::Spanned<Expr>>,
-        name: crate::Spanned<Variable>,
-    },
+    /// A Get expression with a name, e.g. `hello.world`
+    Get(Box<GetExpr>),
     /// A Set expression
     Set {
         /// The left hand side expression
@@ -84,7 +99,7 @@ impl std::fmt::Display for Expr {
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Get { .. } => todo!(),
+            Expr::Get(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Set { .. } => todo!(),
         }
     }
@@ -122,10 +137,7 @@ impl Expr {
     }
 
     pub fn get(expr: Spanned<Expr>, name: Spanned<Variable>) -> Self {
-        Self::Get {
-            name: name.into(),
-            expr: Box::new(expr.into()),
-        }
+        Self::Get(Box::new(GetExpr::new(name.into(), expr.into())))
     }
 
     pub fn set(expr: Spanned<Expr>, name: Spanned<Variable>, value: Spanned<Expr>) -> Self {

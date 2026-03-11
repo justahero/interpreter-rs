@@ -262,8 +262,8 @@ impl VariablesResolver for Spanned<Expr> {
                     arg.resolve(resolver)?;
                 }
             }
-            Expr::Get { expr, .. } => {
-                expr.resolve(resolver)?;
+            Expr::Get(get) => {
+                get.expr.resolve(resolver)?;
             }
             Expr::Set { expr, value, .. } => {
                 expr.resolve(resolver)?;

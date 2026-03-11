@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{
-    AssignmentExpr, BinaryExpr, BinaryOp, Expr, FnCallExpr, GroupExpr, Literal, LogicalExpr,
-    LogicalOp, Spanned, UnaryExpr, UnaryOp,
+    AssignmentExpr, BinaryExpr, BinaryOp, Expr, FnCallExpr, GetExpr, GroupExpr, Literal,
+    LogicalExpr, LogicalOp, Spanned, UnaryExpr, UnaryOp,
 };
 
 use crate::{
@@ -49,12 +49,7 @@ impl Evaluate for Spanned<Expr> {
             Expr::Group(group) => group.evaluate(environment),
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
-            Expr::Get { expr, name } => match expr.evaluate(environment)? {
-                Value::Instance(instance) => instance.get(name.as_ref()),
-                _ => Err(RuntimeError::Error(
-                    "Only instances have properties.".to_string(),
-                )),
-            },
+            Expr::Get(expr) => expr.evaluate(environment),
             Expr::Set { expr, name, value } => match expr.evaluate(environment.clone())? {
                 Value::Instance(mut instance) => {
                     let value = value.evaluate(environment)?;
@@ -66,6 +61,20 @@ impl Evaluate for Spanned<Expr> {
                 )),
             },
             Expr::Error(_) => unreachable!(),
+        }
+    }
+}
+
+impl Evaluate for GetExpr {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let GetExpr { name, expr } = self;
+
+        // Get the instance method by name.
+        match expr.evaluate(environment)? {
+            Value::Instance(instance) => instance.get(name.as_ref()),
+            _ => Err(RuntimeError::Error(
+                "Only instances have properties.".to_string(),
+            )),
         }
     }
 }
