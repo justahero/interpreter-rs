@@ -120,4 +120,29 @@ mod tests {
         "#;
         assert!(parse(source).is_ok());
     }
+
+    #[test]
+    fn parses_assignment_of_class_method_to_variable() {
+        let source = r#"
+            var m = object.method;
+            m(argument);
+        "#;
+        assert!(parse(source).is_ok());
+    }
+
+    #[test]
+    fn parses_insertion_of_function_to_new_instance_field() {
+        let source = r#"
+            class Box {}
+
+            fun notMethod(argument) {
+                print "called function with " + argument;
+            }
+
+            var box = Box();
+            box.function = notMethod;
+            box.function("argument");
+        "#;
+        assert!(parse(source).is_ok());
+    }
 }
