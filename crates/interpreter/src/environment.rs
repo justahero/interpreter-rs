@@ -91,37 +91,6 @@ impl Environment {
             None => Err(EnvironmentError::new(name.to_string())),
         }
     }
-
-    /// Returns the variable by finding the distance to the environment
-    pub fn get_at(&self, distance: usize, name: &str) -> Result<Value, EnvironmentError> {
-        let environment = self.ancestor(distance)?;
-
-        if let Some(variable) = environment.borrow().values.borrow().get(name) {
-            Ok(variable.clone().unwrap_or(Value::Nil))
-        } else {
-            Err(EnvironmentError::new(name.to_string()))
-        }
-    }
-
-    fn ancestor(&self, distance: usize) -> Result<Rc<RefCell<Environment>>, EnvironmentError> {
-        if distance == 0 {
-            return Ok(Rc::new(RefCell::new(self.clone())));
-        }
-
-        if self.enclosing.is_none() {
-            return Err(EnvironmentError::new(
-                "No enclosing environment found".to_string(),
-            ));
-        }
-
-        let binding = self
-            .enclosing
-            .clone()
-            .ok_or_else(|| EnvironmentError::new("Failed to access environment".to_string()))?;
-
-        let binding = binding.clone();
-        binding.borrow().ancestor(distance - 1)
-    }
 }
 
 #[cfg(test)]
