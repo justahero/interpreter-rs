@@ -107,9 +107,9 @@ where
 
 #[cfg(test)]
 mod tests {
-    use chumsky::Parser;
+    use chumsky::{Parser, span::Spanned as ChumskySpanned};
 
-    use crate::{ExprResult, assignment::assignment, tests::scan_tokens};
+    use crate::{Expr, ExprResult, ParserError, assignment::assignment, tests::scan_tokens};
 
     /// Helper function to run assignment parser
     fn parse(input: &str) -> ExprResult<'_> {
@@ -136,7 +136,13 @@ mod tests {
     #[test]
     fn assignment_fails_with_invalid_expressions() {
         assert!(parse("!1 = 2").is_err());
-        assert!(parse("false = true").is_err());
         assert!(parse("1 or 2 = 3").is_err());
+        assert!(matches!(
+            parse("false = true"),
+            Ok(ChumskySpanned {
+                inner: Expr::Error(ParserError { .. }),
+                ..
+            })
+        ));
     }
 }
