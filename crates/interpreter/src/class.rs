@@ -26,6 +26,11 @@ impl LoxInstance {
             .cloned()
             .ok_or_else(|| RuntimeError::UndefinedField(name.to_string()))
     }
+
+    /// Sets a value to a field.
+    pub fn set(&mut self, name: &str, value: Value) {
+        self.fields.insert(name.to_string(), value);
+    }
 }
 
 impl std::fmt::Display for LoxInstance {

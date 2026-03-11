@@ -1,4 +1,4 @@
-use crate::Spanned;
+use crate::{MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, literal::primary};
 use chumsky::{
     Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
 };
@@ -34,31 +34,115 @@ pub fn assignment<'tokens, I>()
 where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
-    let assignment = ident()
-        .then(just(Token::Equal).ignore_then(equality()))
-        .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
+    let mut call = Recursive::declare();
 
-    assignment.or(equality())
+    recursive(|p| {
+        call.define({
+            let arguments = p
+                .clone()
+                .separated_by(just(Token::Comma))
+                .at_most(MAX_NUMBER_OF_ARGUMENTS)
+                .collect::<Vec<_>>()
+                .labelled("function args");
+
+            let method = ident()
+                .then(
+                    arguments
+                        .clone()
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map(|(callee, arguments)| Property::Call(callee, arguments))
+                .spanned()
+                .labelled("method");
+
+            let ident = ident().map(Property::Ident).spanned().labelled("property");
+
+            let call = primary()
+                .then(
+                    arguments
+                        .or_not()
+                        .delimited_by(just(Token::LeftParen), just(Token::RightParen)),
+                )
+                .map_with(|(callee, arguments), e| {
+                    Expr::call(callee, arguments).with_span(e.span())
+                })
+                .labelled("function call");
+
+            call.or(primary()).foldl_with(
+                just(Token::Dot).ignore_then(method.or(ident)).repeated(),
+                |expr, next: ChumskySpanned<Property>, e| match next.inner {
+                    Property::Ident(ident) => Expr::get(expr, ident).with_span(e.span()),
+                    Property::Call(callee, arguments) => {
+                        let get = Expr::get(expr, callee).with_span(e.span());
+                        Expr::call(get, arguments).with_span(e.span())
+                    }
+                },
+            )
+        });
+
+        let assignment = call
+            .then(just(Token::Equal).ignore_then(equality()))
+            .map(|(left, right)| match left.inner {
+                Expr::Variable { variable } => Expr::Assignment(Box::new(AssignmentExpr {
+                    variable,
+                    right: right.into(),
+                })),
+                Expr::Get { expr, name } => Expr::Set {
+                    expr,
+                    name,
+                    value: Box::new(right.into()),
+                },
+                _ => Expr::Error(ParserError::new(
+                    format!("Cannot assign to '{}'", left.inner),
+                    left.span.start,
+                    left.span.end,
+                )),
+            })
+            .spanned();
+
+        assignment.or(equality())
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use chumsky::Parser;
+    use chumsky::{Parser, span::Spanned as ChumskySpanned};
 
-    use crate::{ExprResult, assignment::assignment, tests::scan_tokens};
+    use crate::{Expr, ExprResult, ParserError, assignment::assignment, tests::scan_tokens};
 
     /// Helper function to run assignment parser
-    fn parse_assignment(input: &str) -> ExprResult<'_> {
+    fn parse(input: &str) -> ExprResult<'_> {
         assignment().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
-    fn assignments() {
-        assert!(parse_assignment("language = false").is_ok());
-        assert!(parse_assignment("foo = 1 >= 2").is_ok());
-        assert!(parse_assignment("foo = 3 * 4").is_ok());
-        assert!(parse_assignment("foo = 8 - 4").is_ok());
-        assert!(parse_assignment("foo = (8 + (1 * 3))").is_ok());
-        assert!(parse_assignment("foo = !1").is_ok());
+    fn parses_assignments() {
+        assert!(parse("language = false").is_ok());
+        assert!(parse("foo = 1 >= 2").is_ok());
+        assert!(parse("foo = 3 * 4").is_ok());
+        assert!(parse("foo = 8 - 4").is_ok());
+        assert!(parse("foo = (8 + (1 * 3))").is_ok());
+        assert!(parse("foo = !1").is_ok());
+    }
+
+    #[test]
+    fn parses_assignments_with_setters() {
+        assert!(parse("someObject.someProperty = value").is_ok());
+        assert!(parse("breakfast.omelette.filling.meat = ham").is_ok());
+        assert!(parse("hello(1).world = true").is_ok());
+    }
+
+    #[test]
+    fn assignment_fails_with_invalid_expressions() {
+        assert!(parse("!1 = 2").is_err());
+        assert!(parse("1 or 2 = 3").is_err());
+        assert!(matches!(
+            parse("false = true"),
+            Ok(ChumskySpanned {
+                inner: Expr::Error(ParserError { .. }),
+                ..
+            })
+        ));
     }
 }

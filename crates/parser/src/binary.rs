@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use crate::{Spanned, Variable, literal::ident};
+use crate::{MAX_NUMBER_OF_ARGUMENTS, Property, Spanned, literal::ident};
 use chumsky::{
     Parser,
     error::Rich,
@@ -168,15 +168,6 @@ impl std::fmt::Display for LogicalExpr {
     }
 }
 
-/// Helper type to differentiate between property and function call.
-#[derive(Debug)]
-pub enum Property {
-    Ident(ChumskySpanned<Variable>),
-    Call(ChumskySpanned<Variable>, Option<Vec<ChumskySpanned<Expr>>>),
-}
-
-const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
-
 /// Combines all possible binary expression parsers with precedence.
 ///
 /// The top level grammar rule presented is `equality`.
@@ -190,10 +181,8 @@ const MAX_NUMBER_OF_ARGUMENTS: usize = 255;
 /// factor         → unary ( ( "/" | "*" ) )* unary ;
 /// unary          → ( "!" | "-" ) unary ;
 /// call           → primary ( "(" arguments? ")" | "." IDENTIFIER )* ;
-///
 /// arguments      → expression ( "," expression )* ;
 ///
-/// TODO: find better parser name
 pub fn equality<'tokens, I>()
 -> impl chumsky::Parser<'tokens, I, ChumskySpanned<Expr>, extra::Err<Rich<'tokens, Token>>> + Clone
 where

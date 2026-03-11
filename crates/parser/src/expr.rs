@@ -56,10 +56,19 @@ pub enum Expr {
     Assignment(Box<AssignmentExpr>),
     /// A function / method call
     FnCall(Box<FnCallExpr>),
-    // TODO: add a class call?
+    /// A Get expression by name, e.g. `hello.world`
     Get {
         expr: Box<crate::Spanned<Expr>>,
         name: crate::Spanned<Variable>,
+    },
+    /// A Set expression
+    Set {
+        /// The left hand side expression
+        expr: Box<crate::Spanned<Expr>>,
+        /// The name of the variable to set as last chained property
+        name: crate::Spanned<Variable>,
+        /// The right hand side value
+        value: Box<crate::Spanned<Expr>>,
     },
 }
 
@@ -76,6 +85,7 @@ impl std::fmt::Display for Expr {
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Get { .. } => todo!(),
+            Expr::Set { .. } => todo!(),
         }
     }
 }
@@ -115,6 +125,14 @@ impl Expr {
         Self::Get {
             name: name.into(),
             expr: Box::new(expr.into()),
+        }
+    }
+
+    pub fn set(expr: Spanned<Expr>, name: Spanned<Variable>, value: Spanned<Expr>) -> Self {
+        Self::Set {
+            expr: Box::new(expr.into()),
+            name: name.into(),
+            value: Box::new(value.into()),
         }
     }
 

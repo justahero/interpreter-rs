@@ -55,6 +55,16 @@ impl Evaluate for Spanned<Expr> {
                     "Only instances have properties.".to_string(),
                 )),
             },
+            Expr::Set { expr, name, value } => match expr.evaluate(environment.clone())? {
+                Value::Instance(mut instance) => {
+                    let value = value.evaluate(environment)?;
+                    instance.set(name.as_ref(), value.clone());
+                    Ok(value)
+                }
+                _ => Err(RuntimeError::Error(
+                    "Only instances have fields".to_string(),
+                )),
+            },
             Expr::Error(_) => unreachable!(),
         }
     }
