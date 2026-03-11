@@ -26,6 +26,14 @@ impl ResolveError {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FunctionType {
+    /// Resolving a function type
+    Function,
+    /// Resolving a method type
+    Method,
+}
+
 /// To walk syntax node and resolve variables.
 pub trait VariablesResolver {
     fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError>;
@@ -88,16 +96,17 @@ impl<'a> Resolver<'a> {
     /// Resolves the content of a function
     pub fn resolve_function(
         &mut self,
-        params: &[Spanned<Variable>],
-        body: &[Spanned<Statement>],
+        _function_type: FunctionType,
+        parameters: &[Spanned<Variable>],
+        statements: &[Spanned<Statement>],
     ) -> Result<(), ResolveError> {
         self.begin_scope();
-        for param in params.iter() {
+        for param in parameters.iter() {
             self.declare(param.clone())?;
             self.define(param.as_ref())?;
         }
 
-        for statement in body {
+        for statement in statements {
             statement.resolve(self)?;
         }
 
@@ -210,11 +219,24 @@ impl VariablesResolver for Spanned<Statement> {
                 } = fun.as_ref();
                 resolver.declare(name.clone())?;
                 resolver.define(name.as_ref())?;
-                resolver.resolve_function(parameters.as_slice(), statements)?;
+                resolver.resolve_function(
+                    FunctionType::Function,
+                    parameters.as_slice(),
+                    statements,
+                )?;
             }
-            Statement::ClassDeclaraion { name, .. } => {
+            Statement::ClassDeclaraion { name, methods } => {
                 resolver.declare(name.clone())?;
                 resolver.define(name.as_ref())?;
+
+                for method in methods {
+                    let Function {
+                        parameters,
+                        statements,
+                        ..
+                    } = &method.value;
+                    resolver.resolve_function(FunctionType::Method, parameters, statements)?;
+                }
             }
         }
         Ok(())
