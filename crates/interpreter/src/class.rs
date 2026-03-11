@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{LoxCallable, RuntimeError, Value};
+use crate::{LoxCallable, LoxFunction, RuntimeError, Value};
 
 /// Represents a single instance of a [`LoxClass`].
 #[derive(Debug, Clone)]
@@ -21,9 +21,13 @@ impl LoxInstance {
 
     /// Returns the value of the field by name
     pub fn get(&self, name: &str) -> Result<Value, RuntimeError> {
-        self.fields
-            .get(name)
-            .cloned()
+        if let Some(value) = self.fields.get(name) {
+            return Ok(value.clone());
+        }
+
+        self.klass
+            .find_method(name)
+            .map(|method| Value::callable(Box::new(method.clone())))
             .ok_or_else(|| RuntimeError::UndefinedProperty(name.to_string()))
     }
 
@@ -43,13 +47,21 @@ impl std::fmt::Display for LoxInstance {
 pub struct LoxClass {
     /// The name of the class
     pub name: String,
+    /// The set of all methods
+    pub methods: HashMap<String, LoxFunction>,
 }
 
 impl LoxClass {
-    pub fn new(name: &str) -> Self {
+    pub fn new(name: &str, methods: HashMap<String, LoxFunction>) -> Self {
         Self {
             name: name.to_string(),
+            methods,
         }
+    }
+
+    /// Returns the method by name or `None` if not found.
+    pub fn find_method(&self, name: &str) -> Option<&LoxFunction> {
+        self.methods.get(name)
     }
 }
 
