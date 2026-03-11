@@ -1,4 +1,4 @@
-use crate::{MAX_NUMBER_OF_ARGUMENTS, Property, Spanned, literal::primary};
+use crate::{MAX_NUMBER_OF_ARGUMENTS, ParserError, Property, Spanned, literal::primary};
 use chumsky::{
     Parser, error::Rich, input::ValueInput, prelude::*, span::Spanned as ChumskySpanned,
 };
@@ -81,9 +81,25 @@ where
             )
         });
 
-        let assignment = ident()
+        let assignment = call
             .then(just(Token::Equal).ignore_then(equality()))
-            .map_with(|(variable, expr), e| Expr::assignment(variable, expr).with_span(e.span()));
+            .map(|(left, right)| match left.inner {
+                Expr::Variable { variable } => Expr::Assignment(Box::new(AssignmentExpr {
+                    variable,
+                    right: right.into(),
+                })),
+                Expr::Get { expr, name } => Expr::Set {
+                    expr,
+                    name,
+                    value: Box::new(right.into()),
+                },
+                _ => Expr::Error(ParserError::new(
+                    format!("Cannot assign to '{}'", left.inner),
+                    left.span.start,
+                    left.span.end,
+                )),
+            })
+            .spanned();
 
         assignment.or(equality())
     })
@@ -96,17 +112,31 @@ mod tests {
     use crate::{ExprResult, assignment::assignment, tests::scan_tokens};
 
     /// Helper function to run assignment parser
-    fn parse_assignment(input: &str) -> ExprResult<'_> {
+    fn parse(input: &str) -> ExprResult<'_> {
         assignment().parse(scan_tokens(input)).into_result()
     }
 
     #[test]
-    fn assignments() {
-        assert!(parse_assignment("language = false").is_ok());
-        assert!(parse_assignment("foo = 1 >= 2").is_ok());
-        assert!(parse_assignment("foo = 3 * 4").is_ok());
-        assert!(parse_assignment("foo = 8 - 4").is_ok());
-        assert!(parse_assignment("foo = (8 + (1 * 3))").is_ok());
-        assert!(parse_assignment("foo = !1").is_ok());
+    fn parses_assignments() {
+        assert!(parse("language = false").is_ok());
+        assert!(parse("foo = 1 >= 2").is_ok());
+        assert!(parse("foo = 3 * 4").is_ok());
+        assert!(parse("foo = 8 - 4").is_ok());
+        assert!(parse("foo = (8 + (1 * 3))").is_ok());
+        assert!(parse("foo = !1").is_ok());
+    }
+
+    #[test]
+    fn parses_assignments_with_setters() {
+        assert!(parse("someObject.someProperty = value").is_ok());
+        assert!(parse("breakfast.omelette.filling.meat = ham").is_ok());
+        assert!(parse("hello(1).world = true").is_ok());
+    }
+
+    #[test]
+    fn assignment_fails_with_invalid_expressions() {
+        assert!(parse("!1 = 2").is_err());
+        assert!(parse("false = true").is_err());
+        assert!(parse("1 or 2 = 3").is_err());
     }
 }

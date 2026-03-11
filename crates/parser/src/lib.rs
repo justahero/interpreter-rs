@@ -99,6 +99,10 @@ pub struct ParserError {
 }
 
 impl ParserError {
+    pub fn new(reason: String, start: usize, end: usize) -> Self {
+        Self { reason, start, end }
+    }
+
     /// Converts the error into a [`std::ops::Range`]
     pub fn into_range(self) -> Range<usize> {
         self.start..self.end
