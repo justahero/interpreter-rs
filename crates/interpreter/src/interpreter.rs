@@ -216,4 +216,55 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_class_referencing_this_in_method() {
+        let source = r#"
+            class Speaker {
+                speak() {
+                    print this;
+                }
+            }
+
+            var hello = Speaker().speak;
+            hello();
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_complex_class_using_this_keyword() {
+        let source = r#"
+            class Cake {
+                taste() {
+                    var adjective = "delicious";
+                    print "The " + this.flavor + " cake is " + adjective + "!";
+                }
+            }
+
+            var cake = Cake();
+            cake.flavor = "German chocolate";
+            cake.taste(); // Prints "The German chocolate cake is delicious!".
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_class_that_generates_callback_function() {
+        let source = r#"
+            class Thing {
+                getCallback() {
+                    fun localFunction() {
+                        print this;
+                    }
+                        
+                    return localFunction;
+                }
+            }
+
+            var callback = Thing().getCallback();
+            callback();
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }
