@@ -194,4 +194,26 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_class_instance() {
+        let source = r#"
+            class Bacon {}
+            Bacon();
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_class_with_single_method() {
+        let source = r#"
+            class Bacon {
+                eat() {
+                    print "Crunch crunch crunch!";
+                }
+            }
+            Bacon().eat(); // Prints "Crunch crunch crunch!".
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }

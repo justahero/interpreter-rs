@@ -74,7 +74,7 @@ pub enum Expr {
     Assignment(Box<AssignmentExpr>),
     /// A function / method call
     FnCall(Box<FnCallExpr>),
-    /// A Get expression with a name, e.g. `hello.world`
+    /// A Get expression by name, e.g. `hello.world`
     Get(Box<GetExpr>),
     /// A Set expression
     Set {

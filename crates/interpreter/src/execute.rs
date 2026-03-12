@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use ci_parser::{ForLoopStmt, Statement};
 
@@ -95,9 +95,20 @@ impl Execute for Statement {
                     .borrow()
                     .define(name.as_ref(), Some(Value::callable(function)));
             }
-            Statement::ClassDeclaraion { name, .. } => {
+            Statement::ClassDeclaraion { name, methods } => {
                 environment.borrow().define(name.as_ref(), None);
-                let klass = LoxClass::new(name.as_ref());
+
+                let methods = methods
+                    .iter()
+                    .map(|function| {
+                        (
+                            function.name.to_string(),
+                            LoxFunction::new(function.value.clone(), environment.clone()),
+                        )
+                    })
+                    .collect::<HashMap<_, _>>();
+
+                let klass = LoxClass::new(name.as_ref(), methods);
                 environment
                     .borrow()
                     .assign(name.as_ref(), Value::Callable(Box::new(klass)))?;

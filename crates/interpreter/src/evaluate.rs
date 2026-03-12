@@ -180,7 +180,9 @@ impl Evaluate for FnCallExpr {
     fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
         let Self { callee, arguments } = self;
 
-        match environment.borrow().get(&callee.to_string()) {
+        let value = callee.evaluate(environment.clone());
+
+        match &value {
             Ok(Value::Instance(_instance)) => {
                 // TODO
                 Ok(Value::Nil)
