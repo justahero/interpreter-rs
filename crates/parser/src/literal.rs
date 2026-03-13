@@ -94,12 +94,19 @@ where
     I: ValueInput<'tokens, Token = Token, Span = SimpleSpan>,
 {
     recursive(|p| {
-        let primary = literal().or(ident().map(Expr::ident).spanned());
         let parentheses = p
             .clone()
             .delimited_by(just(Token::LeftParen), just(Token::RightParen))
             .map(Expr::group)
             .spanned();
+
+        let this = just(Token::ThisKw)
+            .spanned()
+            .map(Expr::this)
+            .spanned()
+            .labelled("this");
+
+        let primary = literal().or(ident().map(Expr::ident).spanned()).or(this);
 
         primary.or(parentheses)
     })

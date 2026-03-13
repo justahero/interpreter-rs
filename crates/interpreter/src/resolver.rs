@@ -136,6 +136,11 @@ impl<'a> Resolver<'a> {
         Ok(())
     }
 
+    /// Returns the current scope
+    pub fn scope_mut(&mut self) -> Option<&mut Scope> {
+        self.scopes.last_mut()
+    }
+
     /// Open a new scope.
     ///
     /// Variables declared at the top are not tracked in local scopes.
@@ -229,6 +234,17 @@ impl VariablesResolver for Spanned<Statement> {
                 resolver.declare(name.clone())?;
                 resolver.define(name.as_ref())?;
 
+                resolver.begin_scope();
+                if let Some(scope) = resolver.scope_mut() {
+                    scope.insert(
+                        "this".to_string(),
+                        LocalVariable {
+                            is_defined: true,
+                            slot: scope.len(),
+                        },
+                    );
+                }
+
                 for method in methods {
                     let Function {
                         parameters,
@@ -237,6 +253,8 @@ impl VariablesResolver for Spanned<Statement> {
                     } = &method.value;
                     resolver.resolve_function(FunctionType::Method, parameters, statements)?;
                 }
+
+                resolver.end_scope();
             }
         }
         Ok(())
@@ -290,6 +308,9 @@ impl VariablesResolver for Spanned<Expr> {
             Expr::Set(set) => {
                 set.expr.resolve(resolver)?;
                 set.value.resolve(resolver)?;
+            }
+            Expr::This(variable) => {
+                resolver.resolve_local(self, variable.as_ref())?;
             }
         }
         Ok(())

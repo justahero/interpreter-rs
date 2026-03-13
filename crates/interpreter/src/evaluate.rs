@@ -51,6 +51,10 @@ impl Evaluate for Spanned<Expr> {
             Expr::FnCall(call) => call.evaluate(environment),
             Expr::Get(expr) => expr.evaluate(environment),
             Expr::Set(expr) => expr.evaluate(environment),
+            Expr::This(variable) => environment
+                .borrow()
+                .get(variable.as_ref())
+                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone())),
             Expr::Error(_) => unreachable!(),
         }
     }

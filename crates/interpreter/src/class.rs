@@ -27,10 +27,13 @@ impl LoxInstance {
             return Ok(value.clone());
         }
 
-        self.klass
-            .find_method(name)
-            .map(|method| Value::callable(Box::new(method.clone())))
-            .ok_or_else(|| RuntimeError::UndefinedProperty(name.to_string()))
+        match self.klass.find_method(name) {
+            Some(method) => {
+                let method = method.bind(self);
+                Ok(Value::callable(Box::new(method)))
+            }
+            None => Err(RuntimeError::UndefinedProperty(name.to_string())),
+        }
     }
 
     /// Sets a value to a field.
