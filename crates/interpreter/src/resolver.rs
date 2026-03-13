@@ -14,6 +14,8 @@ pub enum ResolveError {
     AlreadyInScope(Spanned<Variable>),
     #[error("Can't return from top-level code.")]
     InvalidReturn(Box<Spanned<Statement>>),
+    #[error("Can't use 'this' keyword outside a class.")]
+    ThisOutsideClass(Spanned<Variable>),
 }
 
 impl ResolveError {
@@ -22,6 +24,7 @@ impl ResolveError {
             ResolveError::FoundInInitializer(variable) => variable.span.clone(),
             ResolveError::AlreadyInScope(variable) => variable.span.clone(),
             ResolveError::InvalidReturn(stmt) => stmt.span.clone(),
+            ResolveError::ThisOutsideClass(variable) => variable.span.clone(),
         }
     }
 }
@@ -57,12 +60,20 @@ impl LocalVariable {
     }
 }
 
+/// The class type a resolver can be in.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum ClassType {
+    Class,
+}
+
 #[derive(Debug)]
 pub struct Resolver<'a> {
     /// Reference to the interpreter.
     pub interpreter: &'a mut Interpreter,
     /// The scope stack, only used for local block scopes, ignoring global variables.
     pub scopes: Vec<Scope>,
+    /// The current set class type
+    pub current_class: Option<ClassType>,
 }
 
 impl<'a> Resolver<'a> {
@@ -70,6 +81,7 @@ impl<'a> Resolver<'a> {
         Self {
             interpreter,
             scopes: Vec::new(),
+            current_class: None,
         }
     }
 
@@ -134,6 +146,26 @@ impl<'a> Resolver<'a> {
                 .and_modify(|variable| variable.is_defined = true);
         }
         Ok(())
+    }
+
+    /// Returns the current scope
+    pub fn scope(&self) -> Option<&Scope> {
+        self.scopes.last()
+    }
+
+    /// Returns the current scope
+    pub fn scope_mut(&mut self) -> Option<&mut Scope> {
+        self.scopes.last_mut()
+    }
+
+    /// Returns the current class type
+    pub fn class_type(&self) -> Option<ClassType> {
+        self.current_class
+    }
+
+    /// Sets the class type
+    pub fn set_class_type(&mut self, class_type: Option<ClassType>) {
+        self.current_class = class_type;
     }
 
     /// Open a new scope.
@@ -226,8 +258,21 @@ impl VariablesResolver for Spanned<Statement> {
                 )?;
             }
             Statement::ClassDeclaraion { name, methods } => {
+                resolver.begin_scope();
+                resolver.set_class_type(Some(ClassType::Class));
+
                 resolver.declare(name.clone())?;
                 resolver.define(name.as_ref())?;
+
+                if let Some(scope) = resolver.scope_mut() {
+                    scope.insert(
+                        "this".to_string(),
+                        LocalVariable {
+                            is_defined: true,
+                            slot: scope.len(),
+                        },
+                    );
+                }
 
                 for method in methods {
                     let Function {
@@ -237,6 +282,8 @@ impl VariablesResolver for Spanned<Statement> {
                     } = &method.value;
                     resolver.resolve_function(FunctionType::Method, parameters, statements)?;
                 }
+
+                resolver.end_scope();
             }
         }
         Ok(())
@@ -290,6 +337,13 @@ impl VariablesResolver for Spanned<Expr> {
             Expr::Set(set) => {
                 set.expr.resolve(resolver)?;
                 set.value.resolve(resolver)?;
+            }
+            Expr::This(variable) => {
+                if resolver.class_type().is_none() {
+                    return Err(ResolveError::ThisOutsideClass(variable.clone()));
+                }
+
+                resolver.resolve_local(self, variable.as_ref())?;
             }
         }
         Ok(())
@@ -350,6 +404,30 @@ mod tests {
         assert!(matches!(
             resolve(source),
             Err(ResolveError::AlreadyInScope(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_fails_with_top_level_this_keyword() {
+        let source = r#"
+            print this;
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::ThisOutsideClass(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_fails_with_this_keyword_in_function() {
+        let source = r#"
+            fun notAMethod() {
+                print this;
+            }
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::ThisOutsideClass(_))
         ));
     }
 }

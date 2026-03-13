@@ -1,4 +1,5 @@
 use chumsky::span::Spanned;
+use ci_scanner::Token;
 
 use crate::{
     BinaryExpr, BinaryOp, FnCallExpr, Literal, LogicalExpr, LogicalOp, ParserError, UnaryExpr,
@@ -108,6 +109,8 @@ pub enum Expr {
     Get(Box<GetExpr>),
     /// A Set expression
     Set(Box<SetExpr>),
+    /// This keyword expression.
+    This(crate::Spanned<Variable>),
 }
 
 impl std::fmt::Display for Expr {
@@ -124,6 +127,7 @@ impl std::fmt::Display for Expr {
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Get(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Set(expr) => write!(f, "{}", expr.as_ref()),
+            Expr::This(variable) => write!(f, "{}", variable),
         }
     }
 }
@@ -182,5 +186,12 @@ impl Expr {
             .collect::<Vec<_>>();
 
         Self::FnCall(Box::new(FnCallExpr::new(callee.into(), arguments)))
+    }
+
+    pub fn this(token: Spanned<Token>) -> Self {
+        Self::This(crate::Spanned::new(
+            Variable::new(token.inner.to_string()),
+            token.span.into_range(),
+        ))
     }
 }

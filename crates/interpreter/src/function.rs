@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{Function, Spanned, Statement};
 
-use crate::{Environment, Execute, LoxCallable, RuntimeError, Value};
+use crate::{Environment, Execute, LoxCallable, RuntimeError, Value, class::LoxInstance};
 
 /// A defined function in lox.
 #[derive(Debug, Clone)]
@@ -16,6 +16,16 @@ pub struct LoxFunction {
 impl LoxFunction {
     pub fn new(method: Function, closure: Rc<RefCell<Environment>>) -> Self {
         Self { method, closure }
+    }
+
+    /// Bind the given [`LoxInstance`] to the new function.
+    pub fn bind(&self, instance: &LoxInstance) -> Self {
+        let environment = Rc::new(RefCell::new(Environment::local(self.closure.clone())));
+        environment
+            .borrow()
+            .define("this", Some(Value::Instance(Box::new(instance.clone()))));
+
+        Self::new(self.method.clone(), environment)
     }
 }
 

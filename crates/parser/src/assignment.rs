@@ -71,16 +71,19 @@ where
                 })
                 .labelled("function call");
 
-            call.or(primary()).foldl_with(
-                just(Token::Dot).ignore_then(method.or(ident)).repeated(),
-                |expr, next: ChumskySpanned<Property>, e| match next.inner {
-                    Property::Ident(ident) => Expr::get(expr, ident).with_span(e.span()),
-                    Property::Call(callee, arguments) => {
-                        let get = Expr::get(expr, callee).with_span(e.span());
-                        Expr::call(get, arguments).with_span(e.span())
-                    }
-                },
-            )
+            call.or(primary())
+                .foldl_with(
+                    just(Token::Dot).ignore_then(method.or(ident)).repeated(),
+                    |expr, next: ChumskySpanned<Property>, e| match next.inner {
+                        Property::Ident(ident) => Expr::get(expr, ident).with_span(e.span()),
+                        Property::Call(callee, arguments) => {
+                            let span = callee.span;
+                            let get = Expr::get(expr, callee).with_span(span);
+                            Expr::call(get, arguments).with_span(e.span())
+                        }
+                    },
+                )
+                .labelled("call")
         });
 
         let assignment = call

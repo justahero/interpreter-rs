@@ -51,6 +51,10 @@ impl Evaluate for Spanned<Expr> {
             Expr::FnCall(call) => call.evaluate(environment),
             Expr::Get(expr) => expr.evaluate(environment),
             Expr::Set(expr) => expr.evaluate(environment),
+            Expr::This(variable) => environment
+                .borrow()
+                .get(variable.as_ref())
+                .map_err(|_| RuntimeError::UndefinedIdent(variable.clone())),
             Expr::Error(_) => unreachable!(),
         }
     }
@@ -62,8 +66,15 @@ impl Evaluate for SetExpr {
 
         match expr.evaluate(environment.clone())? {
             Value::Instance(mut instance) => {
-                let value = value.evaluate(environment)?;
+                let value = value.evaluate(environment.clone())?;
+
+                // update the instance
                 instance.set(name.as_ref(), value.clone());
+                environment
+                    .borrow()
+                    .assign(&expr.to_string(), Value::Instance(instance.clone()))
+                    .map_err(|_| RuntimeError::UndefinedIdent(name.clone()))?;
+
                 Ok(value)
             }
             _ => Err(RuntimeError::Error(
