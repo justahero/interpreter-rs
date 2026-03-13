@@ -92,11 +92,7 @@ where
                 })),
                 Expr::Get(get) => {
                     let GetExpr { name, expr } = *get;
-                    Expr::Set {
-                        expr: Box::new(expr),
-                        name,
-                        value: Box::new(right.into()),
-                    }
+                    Expr::set(expr, name, right)
                 }
                 _ => Expr::Error(ParserError::new(
                     format!("Cannot assign to '{}'", left.inner),

@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use ci_parser::{
     AssignmentExpr, BinaryExpr, BinaryOp, Expr, FnCallExpr, GetExpr, GroupExpr, Literal,
-    LogicalExpr, LogicalOp, Spanned, UnaryExpr, UnaryOp,
+    LogicalExpr, LogicalOp, SetExpr, Spanned, UnaryExpr, UnaryOp,
 };
 
 use crate::{
@@ -50,17 +50,25 @@ impl Evaluate for Spanned<Expr> {
             Expr::Assignment(assignment) => assignment.evaluate(environment),
             Expr::FnCall(call) => call.evaluate(environment),
             Expr::Get(expr) => expr.evaluate(environment),
-            Expr::Set { expr, name, value } => match expr.evaluate(environment.clone())? {
-                Value::Instance(mut instance) => {
-                    let value = value.evaluate(environment)?;
-                    instance.set(name.as_ref(), value.clone());
-                    Ok(value)
-                }
-                _ => Err(RuntimeError::Error(
-                    "Only instances have fields".to_string(),
-                )),
-            },
+            Expr::Set(expr) => expr.evaluate(environment),
             Expr::Error(_) => unreachable!(),
+        }
+    }
+}
+
+impl Evaluate for SetExpr {
+    fn evaluate(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let SetExpr { expr, name, value } = self;
+
+        match expr.evaluate(environment.clone())? {
+            Value::Instance(mut instance) => {
+                let value = value.evaluate(environment)?;
+                instance.set(name.as_ref(), value.clone());
+                Ok(value)
+            }
+            _ => Err(RuntimeError::Error(
+                "Only instances have fields".to_string(),
+            )),
         }
     }
 }

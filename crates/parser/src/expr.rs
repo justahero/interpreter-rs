@@ -53,6 +53,36 @@ impl std::fmt::Display for GetExpr {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetExpr {
+    /// The left hand side expression
+    pub expr: Box<crate::Spanned<Expr>>,
+    /// The name of the variable to set as last chained property
+    pub name: crate::Spanned<Variable>,
+    /// The right hand side value
+    pub value: Box<crate::Spanned<Expr>>,
+}
+
+impl SetExpr {
+    pub fn new(
+        expr: crate::Spanned<Expr>,
+        name: crate::Spanned<Variable>,
+        value: crate::Spanned<Expr>,
+    ) -> Self {
+        Self {
+            expr: Box::new(expr),
+            name,
+            value: Box::new(value),
+        }
+    }
+}
+
+impl std::fmt::Display for SetExpr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "<set {}>", self.name,)
+    }
+}
+
 /// Main Expression type.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -77,14 +107,7 @@ pub enum Expr {
     /// A Get expression by name, e.g. `hello.world`
     Get(Box<GetExpr>),
     /// A Set expression
-    Set {
-        /// The left hand side expression
-        expr: Box<crate::Spanned<Expr>>,
-        /// The name of the variable to set as last chained property
-        name: crate::Spanned<Variable>,
-        /// The right hand side value
-        value: Box<crate::Spanned<Expr>>,
-    },
+    Set(Box<SetExpr>),
 }
 
 impl std::fmt::Display for Expr {
@@ -100,7 +123,7 @@ impl std::fmt::Display for Expr {
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Get(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Set { .. } => todo!(),
+            Expr::Set(expr) => write!(f, "{}", expr.as_ref()),
         }
     }
 }
@@ -140,12 +163,12 @@ impl Expr {
         Self::Get(Box::new(GetExpr::new(name.into(), expr.into())))
     }
 
-    pub fn set(expr: Spanned<Expr>, name: Spanned<Variable>, value: Spanned<Expr>) -> Self {
-        Self::Set {
-            expr: Box::new(expr.into()),
-            name: name.into(),
-            value: Box::new(value.into()),
-        }
+    pub fn set(
+        expr: crate::Spanned<Expr>,
+        name: crate::Spanned<Variable>,
+        value: Spanned<Expr>,
+    ) -> Self {
+        Self::Set(Box::new(SetExpr::new(expr, name, value.into())))
     }
 
     pub fn call<E>(callee: E, arguments: Option<Vec<Spanned<Expr>>>) -> Self
