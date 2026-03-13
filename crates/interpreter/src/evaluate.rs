@@ -66,8 +66,15 @@ impl Evaluate for SetExpr {
 
         match expr.evaluate(environment.clone())? {
             Value::Instance(mut instance) => {
-                let value = value.evaluate(environment)?;
+                let value = value.evaluate(environment.clone())?;
+
+                // update the instance
                 instance.set(name.as_ref(), value.clone());
+                environment
+                    .borrow()
+                    .assign(&expr.to_string(), Value::Instance(instance.clone()))
+                    .map_err(|_| RuntimeError::UndefinedIdent(name.clone()))?;
+
                 Ok(value)
             }
             _ => Err(RuntimeError::Error(

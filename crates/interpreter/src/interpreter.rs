@@ -233,6 +233,17 @@ mod tests {
     }
 
     #[test]
+    fn interpret_class_with_added_field_after_creation() {
+        let source = r#"
+            class Cake {}
+            var cake = Cake();
+            cake.rating = 5;
+            print cake.rating;
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
     fn interpret_complex_class_using_this_keyword() {
         let source = r#"
             class Cake {
