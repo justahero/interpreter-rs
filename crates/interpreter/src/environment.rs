@@ -1,4 +1,4 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::PoisonError};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use crate::Value;
 
@@ -11,12 +11,6 @@ pub struct EnvironmentError {
 impl EnvironmentError {
     pub fn new(name: String) -> Self {
         Self { name }
-    }
-}
-
-impl<T> From<PoisonError<T>> for EnvironmentError {
-    fn from(error: PoisonError<T>) -> Self {
-        EnvironmentError::new(error.to_string())
     }
 }
 
