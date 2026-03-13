@@ -127,7 +127,10 @@ fn report_undefined_ident<'a>(
     let span = variable.span.clone();
 
     let label = Label::new((filename.clone(), span.clone()))
-        .with_message(reason.clone())
+        .with_message(format!(
+            "Unidentified variable {}",
+            variable.fg(Color::Blue)
+        ))
         .with_color(Color::Red);
 
     Report::build(ReportKind::Error, (filename.clone(), span.clone()))

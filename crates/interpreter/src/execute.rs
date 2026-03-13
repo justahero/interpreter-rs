@@ -95,8 +95,11 @@ impl Execute for Statement {
                     .borrow()
                     .define(name.as_ref(), Some(Value::callable(function)));
             }
-            Statement::ClassDeclaraion { name, methods } => {
-                environment.borrow().define(name.as_ref(), None);
+            Statement::ClassDeclaraion {
+                name: variable,
+                methods,
+            } => {
+                environment.borrow().define(variable.as_ref(), None);
 
                 let methods = methods
                     .iter()
@@ -108,10 +111,11 @@ impl Execute for Statement {
                     })
                     .collect::<HashMap<_, _>>();
 
-                let klass = LoxClass::new(name.as_ref(), methods);
+                let klass = LoxClass::new(variable.as_ref(), methods);
                 environment
                     .borrow()
-                    .assign(name.as_ref(), Value::Callable(Box::new(klass)))?;
+                    .assign(variable.as_ref(), Value::Callable(Box::new(klass)))
+                    .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
             }
         }
         Ok(Value::Nil)
