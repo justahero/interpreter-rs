@@ -42,7 +42,7 @@ impl Evaluate for Spanned<Expr> {
             Expr::Binary(binary) => binary.evaluate(environment),
             Expr::Unary(expr) => expr.evaluate(environment),
             Expr::Logical(expr) => expr.evaluate(environment),
-            Expr::Variable { variable } => environment
+            Expr::Variable(variable) => environment
                 .borrow()
                 .get(&variable.to_string())
                 .map_err(|_| RuntimeError::UndefinedIdent(variable.clone())),

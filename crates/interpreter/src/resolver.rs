@@ -332,7 +332,7 @@ impl VariablesResolver for Spanned<Expr> {
             Expr::Unary(expr) => {
                 expr.right.resolve(resolver)?;
             }
-            Expr::Variable { variable } => {
+            Expr::Variable(variable) => {
                 if let Some(scope) = resolver.scopes.last()
                     && let Some(LocalVariable {
                         is_defined: false, ..
