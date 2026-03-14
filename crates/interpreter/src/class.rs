@@ -57,7 +57,7 @@ pub struct LoxClass {
 }
 
 impl LoxClass {
-    const CONSTRUCTOR_NAME: &str = "init";
+    pub const INITIALIZER: &str = "init";
 
     pub fn new(name: &str, methods: HashMap<String, LoxFunction>) -> Self {
         Self {
@@ -84,7 +84,7 @@ impl std::fmt::Display for LoxClass {
 impl LoxCallable for LoxClass {
     /// Returns the arity, the number of arguments of this callable.
     fn arity(&self) -> usize {
-        match self.find_method(Self::CONSTRUCTOR_NAME) {
+        match self.find_method(Self::INITIALIZER) {
             Some(initializer) => initializer.arity(),
             None => 0,
         }
@@ -96,7 +96,7 @@ impl LoxCallable for LoxClass {
     /// and immediately called.
     fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError> {
         let instance = LoxInstance::new(self.clone());
-        if let Some(initializer) = self.find_method(Self::CONSTRUCTOR_NAME) {
+        if let Some(initializer) = self.find_method(Self::INITIALIZER) {
             initializer.bind(&instance).call(arguments)?;
         }
 

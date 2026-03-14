@@ -9,6 +9,8 @@ mod native;
 mod resolver;
 
 use dyn_clone::DynClone;
+
+pub use class::{LoxClass, LoxInstance};
 pub use environment::Environment;
 pub use error::{
     BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError, TypeMismatchError,
@@ -18,8 +20,6 @@ pub use function::LoxFunction;
 pub use interpreter::Interpreter;
 pub use native::Clock;
 pub use resolver::{ResolveError, Resolver};
-
-use crate::class::{LoxClass, LoxInstance};
 
 dyn_clone::clone_trait_object!(LoxCallable);
 

@@ -108,7 +108,7 @@ impl Execute for Statement {
                     .iter()
                     .map(|method| {
                         let method_name = method.name.to_string();
-                        let initializer = method_name.eq("init");
+                        let initializer = method_name.eq(LoxClass::INITIALIZER);
                         (
                             method_name,
                             LoxFunction::new(

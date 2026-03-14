@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use ci_parser::{Expr, Function, Spanned, Statement, Variable};
 
-use crate::Interpreter;
+use crate::{Interpreter, class::LoxClass};
 
 pub type Scope = HashMap<String, LocalVariable>;
 
@@ -300,7 +300,7 @@ impl VariablesResolver for Spanned<Statement> {
                         statements,
                         ..
                     } = &method.value;
-                    if method.name.to_string().eq("init") {
+                    if method.name.to_string().eq(LoxClass::INITIALIZER) {
                         resolver.resolve_function(
                             FunctionType::Initializer,
                             parameters,
