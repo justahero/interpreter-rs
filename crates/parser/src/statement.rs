@@ -103,7 +103,7 @@ pub enum Statement {
         /// The name of the class.
         name: Spanned<Variable>,
         /// The superclass if present
-        superclass: Option<Spanned<Variable>>,
+        superclass: Option<Spanned<Expr>>,
         /// The list of methods.
         methods: Vec<Spanned<Function>>,
     },
@@ -535,6 +535,14 @@ mod tests {
                     print "Enjoy your breakfast, " + who + ".";
                 }
             }
+        "#;
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_class_with_superclass() {
+        let source = r#"
+            class Foo < Bar {}
         "#;
         assert!(parse_stmt(source).is_ok());
     }

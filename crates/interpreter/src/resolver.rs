@@ -18,6 +18,8 @@ pub enum ResolveError {
     ThisOutsideClass(Spanned<Variable>),
     #[error("Can't return from with initializer.")]
     ReturnInInitializer(Box<Spanned<Statement>>),
+    #[error("Class '{}' can't inherit from itself.", _0)]
+    SameSuperclass(Spanned<Variable>),
 }
 
 impl ResolveError {
@@ -28,6 +30,7 @@ impl ResolveError {
             ResolveError::InvalidReturn(stmt) => stmt.span.clone(),
             ResolveError::ThisOutsideClass(variable) => variable.span.clone(),
             ResolveError::ReturnInInitializer(variable) => variable.span.clone(),
+            ResolveError::SameSuperclass(name) => name.span.clone(),
         }
     }
 }
@@ -277,12 +280,23 @@ impl VariablesResolver for Spanned<Statement> {
                     statements,
                 )?;
             }
-            Statement::ClassDeclaraion { name, methods, .. } => {
+            Statement::ClassDeclaraion {
+                name,
+                superclass,
+                methods,
+            } => {
                 resolver.begin_scope();
                 resolver.set_class_type(Some(ClassType::Class));
 
                 resolver.declare(name.clone())?;
                 resolver.define(name.as_ref())?;
+
+                if let Some(superclass) = superclass {
+                    if name.as_ref() == superclass.value.to_string() {
+                        return Err(ResolveError::SameSuperclass(name.clone()));
+                    }
+                    superclass.resolve(resolver)?;
+                }
 
                 if let Some(scope) = resolver.scope_mut() {
                     scope.insert(
@@ -468,6 +482,17 @@ mod tests {
         assert!(matches!(
             resolve(source),
             Err(ResolveError::ReturnInInitializer(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_superclass_with_same_name_returns_error() {
+        let source = r#"
+            class Oops < Oops {}
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::SameSuperclass(_))
         ));
     }
 }
