@@ -6,7 +6,7 @@ use ci_parser::{
 };
 
 use crate::{
-    Environment, Value,
+    Environment, LoxCallable, Value,
     error::{
         BinaryOpMismatchError, CallableError, FunctionArgumentsError, RuntimeError,
         TypeMismatchError,
@@ -200,31 +200,40 @@ impl Evaluate for FnCallExpr {
         let Self { callee, arguments } = self;
 
         match callee.evaluate(environment.clone()) {
-            Ok(Value::Instance(_instance)) => {
-                // TODO
-                Ok(Value::Nil)
-            }
+            Ok(Value::Instance(_instance)) => Ok(Value::Nil),
             Ok(Value::Callable(callable)) => {
-                if callable.arity() != arguments.len() {
-                    return Err(FunctionArgumentsError::new(
-                        callee.clone(),
-                        arguments.to_vec(),
-                        callable.arity(),
-                    ))?;
-                }
-
-                let arguments = arguments
-                    .iter()
-                    .map(|arg| arg.evaluate(environment.clone()))
-                    .collect::<Result<Vec<_>, _>>()?;
-
-                match callable.call(&arguments) {
-                    Err(RuntimeError::ReturnValue(value)) => Ok(value),
-                    x => x,
-                }
+                evaluate_callable(environment.clone(), callable, callee, arguments)
+            }
+            Ok(Value::Class(callable)) => {
+                evaluate_callable(environment.clone(), callable, callee, arguments)
             }
             _ => Err(CallableError::NotFound(callee.clone()).into()),
         }
+    }
+}
+
+fn evaluate_callable(
+    environment: Rc<RefCell<Environment>>,
+    callable: Box<dyn LoxCallable + 'static>,
+    callee: &Spanned<Expr>,
+    arguments: &[Spanned<Expr>],
+) -> Result<Value, RuntimeError> {
+    if callable.arity() != arguments.len() {
+        Err(FunctionArgumentsError::new(
+            callee.clone(),
+            arguments.to_vec(),
+            callable.arity(),
+        ))?;
+    }
+
+    let arguments = arguments
+        .iter()
+        .map(|arg| arg.evaluate(environment.clone()))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    match callable.call(&arguments) {
+        Err(RuntimeError::ReturnValue(value)) => Ok(value),
+        x => x,
     }
 }
 

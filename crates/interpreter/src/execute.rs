@@ -103,10 +103,11 @@ impl Execute for Statement {
                 superclass,
                 methods,
             } => {
-                if let Some(superclass) = superclass
-                    && !superclass.evaluate(environment.clone())?.is_instance()
-                {
-                    return Err(RuntimeError::SuperClassNotAClass(superclass.clone()));
+                if let Some(superclass) = superclass {
+                    let value = superclass.evaluate(environment.clone())?;
+                    if !matches!(value, Value::Class(_)) {
+                        return Err(RuntimeError::SuperClassNotAClass(superclass.clone()));
+                    }
                 }
 
                 environment.borrow().define(name.as_ref(), None);
@@ -130,7 +131,7 @@ impl Execute for Statement {
                 let klass = LoxClass::new(name.as_ref(), methods);
                 environment
                     .borrow()
-                    .assign(name.as_ref(), Value::Callable(Box::new(klass)))
+                    .assign(name.as_ref(), Value::Class(Box::new(klass)))
                     .map_err(|_| RuntimeError::UndefinedIdent(name.clone()))?;
             }
         }
