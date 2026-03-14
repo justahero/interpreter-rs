@@ -62,6 +62,10 @@ impl Value {
         }
     }
 
+    pub fn is_instance(&self) -> bool {
+        matches!(self, Self::Instance(_))
+    }
+
     pub fn callable(function: Box<dyn LoxCallable>) -> Self {
         Self::Callable(function)
     }

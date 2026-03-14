@@ -99,11 +99,17 @@ impl Execute for Statement {
                     .define(name.as_ref(), Some(Value::callable(function)));
             }
             Statement::ClassDeclaraion {
-                name: variable,
+                name,
+                superclass,
                 methods,
-                ..
             } => {
-                environment.borrow().define(variable.as_ref(), None);
+                if let Some(superclass) = superclass
+                    && !superclass.evaluate(environment.clone())?.is_instance()
+                {
+                    return Err(RuntimeError::SuperClassNotAClass(superclass.clone()));
+                }
+
+                environment.borrow().define(name.as_ref(), None);
 
                 let methods = methods
                     .iter()
@@ -121,11 +127,11 @@ impl Execute for Statement {
                     })
                     .collect::<HashMap<_, _>>();
 
-                let klass = LoxClass::new(variable.as_ref(), methods);
+                let klass = LoxClass::new(name.as_ref(), methods);
                 environment
                     .borrow()
-                    .assign(variable.as_ref(), Value::Callable(Box::new(klass)))
-                    .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
+                    .assign(name.as_ref(), Value::Callable(Box::new(klass)))
+                    .map_err(|_| RuntimeError::UndefinedIdent(name.clone()))?;
             }
         }
         Ok(Value::Nil)
