@@ -16,6 +16,8 @@ pub enum ResolveError {
     InvalidReturn(Box<Spanned<Statement>>),
     #[error("Can't use 'this' keyword outside a class.")]
     ThisOutsideClass(Spanned<Variable>),
+    #[error("Can't return from with initializer.")]
+    ReturnInInitializer(Box<Spanned<Statement>>),
 }
 
 impl ResolveError {
@@ -25,6 +27,7 @@ impl ResolveError {
             ResolveError::AlreadyInScope(variable) => variable.span.clone(),
             ResolveError::InvalidReturn(stmt) => stmt.span.clone(),
             ResolveError::ThisOutsideClass(variable) => variable.span.clone(),
+            ResolveError::ReturnInInitializer(variable) => variable.span.clone(),
         }
     }
 }
@@ -35,6 +38,8 @@ pub enum FunctionType {
     Function,
     /// Resolving a method type
     Method,
+    /// Resolving an initializer / constructor
+    Initializer,
 }
 
 /// To walk syntax node and resolve variables.
@@ -74,6 +79,8 @@ pub struct Resolver<'a> {
     pub scopes: Vec<Scope>,
     /// The current set class type
     pub current_class: Option<ClassType>,
+    /// The current function / method type
+    pub current_function: Option<FunctionType>,
 }
 
 impl<'a> Resolver<'a> {
@@ -82,6 +89,7 @@ impl<'a> Resolver<'a> {
             interpreter,
             scopes: Vec::new(),
             current_class: None,
+            current_function: None,
         }
     }
 
@@ -108,10 +116,13 @@ impl<'a> Resolver<'a> {
     /// Resolves the content of a function
     pub fn resolve_function(
         &mut self,
-        _function_type: FunctionType,
+        function_type: FunctionType,
         parameters: &[Spanned<Variable>],
         statements: &[Spanned<Statement>],
     ) -> Result<(), ResolveError> {
+        let previous = self.current_function;
+        self.current_function = Some(function_type);
+
         self.begin_scope();
         for param in parameters.iter() {
             self.declare(param.clone())?;
@@ -123,6 +134,7 @@ impl<'a> Resolver<'a> {
         }
 
         self.end_scope();
+        self.current_function = previous;
         Ok(())
     }
 
@@ -168,6 +180,11 @@ impl<'a> Resolver<'a> {
         self.current_class = class_type;
     }
 
+    /// Returns the current function type
+    pub fn current_function(&self) -> Option<FunctionType> {
+        self.current_function
+    }
+
     /// Open a new scope.
     ///
     /// Variables declared at the top are not tracked in local scopes.
@@ -195,6 +212,9 @@ impl VariablesResolver for Spanned<Statement> {
             Statement::Return(expr) => {
                 if resolver.scopes.is_empty() {
                     return Err(ResolveError::InvalidReturn(Box::new(self.clone())));
+                }
+                if resolver.current_function() == Some(FunctionType::Initializer) {
+                    return Err(ResolveError::ReturnInInitializer(Box::new(self.clone())));
                 }
                 if let Some(expr) = expr {
                     expr.resolve(resolver)?;
@@ -280,7 +300,15 @@ impl VariablesResolver for Spanned<Statement> {
                         statements,
                         ..
                     } = &method.value;
-                    resolver.resolve_function(FunctionType::Method, parameters, statements)?;
+                    if method.name.to_string().eq("init") {
+                        resolver.resolve_function(
+                            FunctionType::Initializer,
+                            parameters,
+                            statements,
+                        )?;
+                    } else {
+                        resolver.resolve_function(FunctionType::Method, parameters, statements)?;
+                    }
                 }
 
                 resolver.end_scope();
@@ -428,6 +456,21 @@ mod tests {
         assert!(matches!(
             resolve(source),
             Err(ResolveError::ThisOutsideClass(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_fails_when_value_returned_in_initializer() {
+        let source = r#"
+            class Foo {
+                init() {
+                    return "something else";
+                }
+            }
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::ReturnInInitializer(_))
         ));
     }
 }
