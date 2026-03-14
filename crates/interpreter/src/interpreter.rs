@@ -278,4 +278,18 @@ mod tests {
         "#;
         assert!(interpret(source).is_ok());
     }
+
+    #[test]
+    fn interpret_class_constructor_again() {
+        let source = r#"
+            class Foo {
+                init() {
+                    print this;
+                }
+            }
+            var foo = Foo();
+            print foo.init();
+        "#;
+        assert!(interpret(source).is_ok());
+    }
 }

@@ -78,7 +78,7 @@ impl std::fmt::Display for LoxClass {
     }
 }
 
-/// This allows to construct a new instance by calling the class as function
+/// This allows to construct a new instance by calling the class as function.
 ///
 /// For example: `class Bagel {}; Bagel();`
 impl LoxCallable for LoxClass {
