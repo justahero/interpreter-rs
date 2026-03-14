@@ -300,15 +300,12 @@ impl VariablesResolver for Spanned<Statement> {
                         statements,
                         ..
                     } = &method.value;
-                    if method.name.to_string().eq(LoxClass::INITIALIZER) {
-                        resolver.resolve_function(
-                            FunctionType::Initializer,
-                            parameters,
-                            statements,
-                        )?;
-                    } else {
-                        resolver.resolve_function(FunctionType::Method, parameters, statements)?;
-                    }
+                    let function_type = match method.name.to_string().eq(LoxClass::INITIALIZER) {
+                        true => FunctionType::Initializer,
+                        false => FunctionType::Method,
+                    };
+
+                    resolver.resolve_function(function_type, parameters, statements)?;
                 }
 
                 resolver.end_scope();
