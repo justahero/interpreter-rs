@@ -57,6 +57,8 @@ pub struct LoxClass {
 }
 
 impl LoxClass {
+    pub const INITIALIZER: &str = "init";
+
     pub fn new(name: &str, methods: HashMap<String, LoxFunction>) -> Self {
         Self {
             name: name.to_string(),
@@ -76,17 +78,28 @@ impl std::fmt::Display for LoxClass {
     }
 }
 
-/// This allows to construct a new instance by calling the class as function
+/// This allows to construct a new instance by calling the class as function.
 ///
 /// For example: `class Bagel {}; Bagel();`
 impl LoxCallable for LoxClass {
-    /// The LoxCal
+    /// Returns the arity, the number of arguments of this callable.
     fn arity(&self) -> usize {
-        0
+        match self.find_method(Self::INITIALIZER) {
+            Some(initializer) => initializer.arity(),
+            None => 0,
+        }
     }
 
     /// Creates a new instance.
-    fn call(&self, _arguments: &[Value]) -> Result<Value, RuntimeError> {
-        Ok(Value::Instance(Box::new(LoxInstance::new(self.clone()))))
+    ///
+    /// If a constructor method named `init` exists, it's bound to the new instance
+    /// and immediately called.
+    fn call(&self, arguments: &[Value]) -> Result<Value, RuntimeError> {
+        let instance = LoxInstance::new(self.clone());
+        if let Some(initializer) = self.find_method(Self::INITIALIZER) {
+            initializer.bind(&instance).call(arguments)?;
+        }
+
+        Ok(Value::Instance(Box::new(instance)))
     }
 }

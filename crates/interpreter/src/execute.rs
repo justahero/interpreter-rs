@@ -87,8 +87,11 @@ impl Execute for Statement {
 
                 // First the current environment is captured, passed as closure to the function
                 let closure = environment.clone();
-                let function =
-                    Box::new(LoxFunction::new(function.as_ref().clone(), closure.clone()));
+                let function = Box::new(LoxFunction::new(
+                    function.as_ref().clone(),
+                    closure.clone(),
+                    false,
+                ));
 
                 // then the function is stored in the environment itself, to be accessible.
                 environment
@@ -103,10 +106,16 @@ impl Execute for Statement {
 
                 let methods = methods
                     .iter()
-                    .map(|function| {
+                    .map(|method| {
+                        let method_name = method.name.to_string();
+                        let initializer = method_name.eq(LoxClass::INITIALIZER);
                         (
-                            function.name.to_string(),
-                            LoxFunction::new(function.value.clone(), environment.clone()),
+                            method_name,
+                            LoxFunction::new(
+                                method.value.clone(),
+                                environment.clone(),
+                                initializer,
+                            ),
                         )
                     })
                     .collect::<HashMap<_, _>>();

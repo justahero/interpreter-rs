@@ -11,11 +11,17 @@ pub struct LoxFunction {
     pub method: Function,
     /// The fixed enclosing environment at time of declaration.
     pub closure: Rc<RefCell<Environment>>,
+    /// Marks the function as initializer
+    pub initializer: bool,
 }
 
 impl LoxFunction {
-    pub fn new(method: Function, closure: Rc<RefCell<Environment>>) -> Self {
-        Self { method, closure }
+    pub fn new(method: Function, closure: Rc<RefCell<Environment>>, initializer: bool) -> Self {
+        Self {
+            method,
+            closure,
+            initializer,
+        }
     }
 
     /// Bind the given [`LoxInstance`] to the new function.
@@ -25,7 +31,7 @@ impl LoxFunction {
             .borrow()
             .define("this", Some(Value::Instance(Box::new(instance.clone()))));
 
-        Self::new(self.method.clone(), environment)
+        Self::new(self.method.clone(), environment, self.initializer)
     }
 }
 
@@ -43,7 +49,19 @@ impl LoxCallable for LoxFunction {
                 .define(param.as_ref(), Some(arg.clone()));
         }
 
-        execute_block(&self.method.statements, environment)
+        // TODO: check if that handles all cases
+        let result = execute_block(&self.method.statements, environment);
+
+        if self.initializer {
+            Ok(self
+                .closure
+                .borrow()
+                .get("this")
+                .clone()
+                .map_err(|_| RuntimeError::UndefinedProperty("this".to_string()))?)
+        } else {
+            result
+        }
     }
 }
 
