@@ -292,9 +292,18 @@ mod tests {
     }
 
     #[test]
-    fn interpret_superclass_is_not_a_class_returns_error() {
+    fn interpret_superclass_is_not_defined_returns_error() {
         let source = r#"
             class Foo < Bar {}
+        "#;
+        assert!(interpret(source).is_err());
+    }
+
+    #[test]
+    fn interpret_superclass_is_not_a_class_returns_error() {
+        let source = r#"
+            var NotAClass = "I am totally not a class";
+            class Subclass < NotAClass {} // ?!
         "#;
         assert!(interpret(source).is_err());
     }
