@@ -49,6 +49,7 @@ impl LoxCallable for LoxFunction {
                 .define(param.as_ref(), Some(arg.clone()));
         }
 
+        // TODO: check if that handles all cases
         let result = execute_block(&self.method.statements, environment);
 
         if self.initializer {
