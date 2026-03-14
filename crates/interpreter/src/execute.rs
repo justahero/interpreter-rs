@@ -101,6 +101,7 @@ impl Execute for Statement {
             Statement::ClassDeclaraion {
                 name: variable,
                 methods,
+                ..
             } => {
                 environment.borrow().define(variable.as_ref(), None);
 

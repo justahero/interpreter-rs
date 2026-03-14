@@ -277,7 +277,7 @@ impl VariablesResolver for Spanned<Statement> {
                     statements,
                 )?;
             }
-            Statement::ClassDeclaraion { name, methods } => {
+            Statement::ClassDeclaraion { name, methods, .. } => {
                 resolver.begin_scope();
                 resolver.set_class_type(Some(ClassType::Class));
 
