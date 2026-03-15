@@ -54,15 +54,22 @@ pub struct LoxClass {
     pub name: String,
     /// The set of all methods
     pub methods: HashMap<String, LoxFunction>,
+    /// The optional super class
+    pub superclass: Option<Box<Self>>,
 }
 
 impl LoxClass {
     pub const INITIALIZER: &str = "init";
 
-    pub fn new(name: &str, methods: HashMap<String, LoxFunction>) -> Self {
+    pub fn new(
+        name: &str,
+        methods: HashMap<String, LoxFunction>,
+        superclass: Option<Box<Self>>,
+    ) -> Self {
         Self {
             name: name.to_string(),
             methods,
+            superclass,
         }
     }
 

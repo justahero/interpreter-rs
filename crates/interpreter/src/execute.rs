@@ -103,12 +103,15 @@ impl Execute for Statement {
                 superclass,
                 methods,
             } => {
-                if let Some(superclass) = superclass {
+                let superclass = if let Some(superclass) = superclass {
                     let value = superclass.evaluate(environment.clone())?;
-                    if !matches!(value, Value::Class(_)) {
-                        return Err(RuntimeError::SuperClassNotAClass(superclass.clone()));
+                    match value {
+                        Value::Class(klass) => Some(klass),
+                        _ => return Err(RuntimeError::SuperClassNotAClass(superclass.clone())),
                     }
-                }
+                } else {
+                    None
+                };
 
                 environment.borrow().define(name.as_ref(), None);
 
@@ -128,7 +131,7 @@ impl Execute for Statement {
                     })
                     .collect::<HashMap<_, _>>();
 
-                let klass = LoxClass::new(name.as_ref(), methods);
+                let klass = LoxClass::new(name.as_ref(), methods, superclass);
                 environment
                     .borrow()
                     .assign(name.as_ref(), Value::Class(Box::new(klass)))
