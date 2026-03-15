@@ -281,52 +281,59 @@ impl VariablesResolver for Spanned<Statement> {
                 )?;
             }
             Statement::ClassDeclaraion(declaration) => {
-                let ClassDeclaration {
-                    name,
-                    superclass,
-                    methods,
-                } = declaration.as_ref();
-
-                resolver.begin_scope();
-                resolver.set_class_type(Some(ClassType::Class));
-
-                resolver.declare(name.clone())?;
-                resolver.define(name.as_ref())?;
-
-                if let Some(superclass) = superclass {
-                    if name.as_ref() == superclass.value.to_string() {
-                        return Err(ResolveError::SameSuperclass(name.clone()));
-                    }
-                    superclass.resolve(resolver)?;
-                }
-
-                if let Some(scope) = resolver.scope_mut() {
-                    scope.insert(
-                        "this".to_string(),
-                        LocalVariable {
-                            is_defined: true,
-                            slot: scope.len(),
-                        },
-                    );
-                }
-
-                for method in methods {
-                    let Function {
-                        parameters,
-                        statements,
-                        ..
-                    } = &method.value;
-                    let function_type = match method.name.to_string().eq(LoxClass::INITIALIZER) {
-                        true => FunctionType::Initializer,
-                        false => FunctionType::Method,
-                    };
-
-                    resolver.resolve_function(function_type, parameters, statements)?;
-                }
-
-                resolver.end_scope();
+                return declaration.as_ref().resolve(resolver);
             }
         }
+        Ok(())
+    }
+}
+
+impl VariablesResolver for ClassDeclaration {
+    fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError> {
+        let ClassDeclaration {
+            name,
+            superclass,
+            methods,
+        } = self;
+
+        resolver.begin_scope();
+        resolver.set_class_type(Some(ClassType::Class));
+
+        resolver.declare(name.clone())?;
+        resolver.define(name.as_ref())?;
+
+        if let Some(superclass) = superclass {
+            if name.as_ref() == superclass.value.to_string() {
+                return Err(ResolveError::SameSuperclass(name.clone()));
+            }
+            superclass.resolve(resolver)?;
+        }
+
+        if let Some(scope) = resolver.scope_mut() {
+            scope.insert(
+                "this".to_string(),
+                LocalVariable {
+                    is_defined: true,
+                    slot: scope.len(),
+                },
+            );
+        }
+
+        for method in methods {
+            let Function {
+                parameters,
+                statements,
+                ..
+            } = &method.value;
+            let function_type = match method.name.to_string().eq(LoxClass::INITIALIZER) {
+                true => FunctionType::Initializer,
+                false => FunctionType::Method,
+            };
+
+            resolver.resolve_function(function_type, parameters, statements)?;
+        }
+
+        resolver.end_scope();
         Ok(())
     }
 }
