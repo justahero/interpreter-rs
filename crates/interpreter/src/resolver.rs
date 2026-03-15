@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ci_parser::{Expr, Function, Spanned, Statement, Variable};
+use ci_parser::{ClassDeclaration, Expr, Function, Spanned, Statement, Variable};
 
 use crate::{Interpreter, class::LoxClass};
 
@@ -280,11 +280,13 @@ impl VariablesResolver for Spanned<Statement> {
                     statements,
                 )?;
             }
-            Statement::ClassDeclaraion {
-                name,
-                superclass,
-                methods,
-            } => {
+            Statement::ClassDeclaraion(declaration) => {
+                let ClassDeclaration {
+                    name,
+                    superclass,
+                    methods,
+                } = declaration.as_ref();
+
                 resolver.begin_scope();
                 resolver.set_class_type(Some(ClassType::Class));
 

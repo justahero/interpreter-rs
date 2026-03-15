@@ -67,6 +67,30 @@ impl Function {
 }
 
 #[derive(Debug, Clone)]
+pub struct ClassDeclaration {
+    /// The name of the class.
+    pub name: Spanned<Variable>,
+    /// The superclass if present
+    pub superclass: Option<Spanned<Expr>>,
+    /// The list of methods.
+    pub methods: Vec<Spanned<Function>>,
+}
+
+impl ClassDeclaration {
+    pub fn new(
+        name: Spanned<Variable>,
+        superclass: Option<Spanned<Expr>>,
+        methods: Vec<Spanned<Function>>,
+    ) -> Self {
+        Self {
+            name,
+            superclass,
+            methods,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
@@ -99,14 +123,7 @@ pub enum Statement {
     /// A function declaration
     FunDeclaration(Box<Function>),
     /// A class declaration
-    ClassDeclaraion {
-        /// The name of the class.
-        name: Spanned<Variable>,
-        /// The superclass if present
-        superclass: Option<Spanned<Expr>>,
-        /// The list of methods.
-        methods: Vec<Spanned<Function>>,
-    },
+    ClassDeclaraion(Box<ClassDeclaration>),
 }
 
 impl Statement {
@@ -148,11 +165,9 @@ impl Statement {
         methods: Vec<ChumskySpanned<Function>>,
     ) -> Self {
         let methods = methods.into_iter().map(From::from).collect::<Vec<_>>();
-        Self::ClassDeclaraion {
-            name: name.into(),
-            superclass: superclass.map(From::from),
-            methods,
-        }
+        let declaration = ClassDeclaration::new(name.into(), superclass.map(From::from), methods);
+
+        Self::ClassDeclaraion(Box::new(declaration))
     }
 
     pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
