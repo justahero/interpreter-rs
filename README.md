@@ -1,6 +1,6 @@
 # Interpreter
 
-This repository contains language lexer, parser, virtual machine and interpreter for Robert Nystrom's `lox` language from the [Crafting Interpreters](https://craftinginterpreters.com/contents.html) book.
+This repository contains the language lexer, parser and interpreter for Robert Nystrom's `lox` language from the [Crafting Interpreters](https://craftinginterpreters.com/contents.html) book. The virtual machine will be added later.
 
 ## Goals
 
