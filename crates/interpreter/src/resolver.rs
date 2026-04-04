@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ci_parser::{Expr, Function, Spanned, Statement, Variable};
+use ci_parser::{ClassDeclaration, Expr, Function, Spanned, Statement, Variable};
 
 use crate::{Interpreter, class::LoxClass};
 
@@ -18,6 +18,8 @@ pub enum ResolveError {
     ThisOutsideClass(Spanned<Variable>),
     #[error("Can't return from with initializer.")]
     ReturnInInitializer(Box<Spanned<Statement>>),
+    #[error("Class '{}' can't inherit from itself.", _0)]
+    SameSuperclass(Spanned<Variable>),
 }
 
 impl ResolveError {
@@ -28,6 +30,7 @@ impl ResolveError {
             ResolveError::InvalidReturn(stmt) => stmt.span.clone(),
             ResolveError::ThisOutsideClass(variable) => variable.span.clone(),
             ResolveError::ReturnInInitializer(variable) => variable.span.clone(),
+            ResolveError::SameSuperclass(name) => name.span.clone(),
         }
     }
 }
@@ -277,40 +280,60 @@ impl VariablesResolver for Spanned<Statement> {
                     statements,
                 )?;
             }
-            Statement::ClassDeclaraion { name, methods } => {
-                resolver.begin_scope();
-                resolver.set_class_type(Some(ClassType::Class));
-
-                resolver.declare(name.clone())?;
-                resolver.define(name.as_ref())?;
-
-                if let Some(scope) = resolver.scope_mut() {
-                    scope.insert(
-                        "this".to_string(),
-                        LocalVariable {
-                            is_defined: true,
-                            slot: scope.len(),
-                        },
-                    );
-                }
-
-                for method in methods {
-                    let Function {
-                        parameters,
-                        statements,
-                        ..
-                    } = &method.value;
-                    let function_type = match method.name.to_string().eq(LoxClass::INITIALIZER) {
-                        true => FunctionType::Initializer,
-                        false => FunctionType::Method,
-                    };
-
-                    resolver.resolve_function(function_type, parameters, statements)?;
-                }
-
-                resolver.end_scope();
+            Statement::ClassDeclaraion(declaration) => {
+                return declaration.as_ref().resolve(resolver);
             }
         }
+        Ok(())
+    }
+}
+
+impl VariablesResolver for ClassDeclaration {
+    fn resolve(&self, resolver: &mut Resolver) -> Result<(), ResolveError> {
+        let ClassDeclaration {
+            name,
+            superclass,
+            methods,
+        } = self;
+
+        resolver.begin_scope();
+        resolver.set_class_type(Some(ClassType::Class));
+
+        resolver.declare(name.clone())?;
+        resolver.define(name.as_ref())?;
+
+        if let Some(superclass) = superclass {
+            if name.as_ref() == superclass.value.to_string() {
+                return Err(ResolveError::SameSuperclass(name.clone()));
+            }
+            superclass.resolve(resolver)?;
+        }
+
+        if let Some(scope) = resolver.scope_mut() {
+            scope.insert(
+                "this".to_string(),
+                LocalVariable {
+                    is_defined: true,
+                    slot: scope.len(),
+                },
+            );
+        }
+
+        for method in methods {
+            let Function {
+                parameters,
+                statements,
+                ..
+            } = &method.value;
+            let function_type = match method.name.to_string().eq(LoxClass::INITIALIZER) {
+                true => FunctionType::Initializer,
+                false => FunctionType::Method,
+            };
+
+            resolver.resolve_function(function_type, parameters, statements)?;
+        }
+
+        resolver.end_scope();
         Ok(())
     }
 }
@@ -332,7 +355,7 @@ impl VariablesResolver for Spanned<Expr> {
             Expr::Unary(expr) => {
                 expr.right.resolve(resolver)?;
             }
-            Expr::Variable { variable } => {
+            Expr::Variable(variable) => {
                 if let Some(scope) = resolver.scopes.last()
                     && let Some(LocalVariable {
                         is_defined: false, ..
@@ -468,6 +491,17 @@ mod tests {
         assert!(matches!(
             resolve(source),
             Err(ResolveError::ReturnInInitializer(_))
+        ));
+    }
+
+    #[test]
+    fn resolve_superclass_with_same_name_returns_error() {
+        let source = r#"
+            class Oops < Oops {}
+        "#;
+        assert!(matches!(
+            resolve(source),
+            Err(ResolveError::SameSuperclass(_))
         ));
     }
 }

@@ -89,7 +89,7 @@ where
         let assignment = call
             .then(just(Token::Equal).ignore_then(equality()))
             .map(|(left, right)| match left.inner {
-                Expr::Variable { variable } => Expr::Assignment(Box::new(AssignmentExpr {
+                Expr::Variable(variable) => Expr::Assignment(Box::new(AssignmentExpr {
                     variable,
                     right: right.into(),
                 })),

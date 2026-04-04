@@ -67,6 +67,30 @@ impl Function {
 }
 
 #[derive(Debug, Clone)]
+pub struct ClassDeclaration {
+    /// The name of the class.
+    pub name: Spanned<Variable>,
+    /// The superclass if present
+    pub superclass: Option<Spanned<Expr>>,
+    /// The list of methods.
+    pub methods: Vec<Spanned<Function>>,
+}
+
+impl ClassDeclaration {
+    pub fn new(
+        name: Spanned<Variable>,
+        superclass: Option<Spanned<Expr>>,
+        methods: Vec<Spanned<Function>>,
+    ) -> Self {
+        Self {
+            name,
+            superclass,
+            methods,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub enum Statement {
     /// Debug or Dummy statement
     Dummy,
@@ -99,12 +123,7 @@ pub enum Statement {
     /// A function declaration
     FunDeclaration(Box<Function>),
     /// A class declaration
-    ClassDeclaraion {
-        /// The name of the class.
-        name: Spanned<Variable>,
-        /// The list of methods.
-        methods: Vec<Spanned<Function>>,
-    },
+    ClassDeclaraion(Box<ClassDeclaration>),
 }
 
 impl Statement {
@@ -142,13 +161,13 @@ impl Statement {
 
     pub fn class_decl(
         name: ChumskySpanned<Variable>,
+        superclass: Option<ChumskySpanned<Variable>>,
         methods: Vec<ChumskySpanned<Function>>,
     ) -> Self {
         let methods = methods.into_iter().map(From::from).collect::<Vec<_>>();
-        Self::ClassDeclaraion {
-            name: name.into(),
-            methods,
-        }
+        let declaration = ClassDeclaration::new(name.into(), superclass.map(From::from), methods);
+
+        Self::ClassDeclaraion(Box::new(declaration))
     }
 
     pub fn block(statements: Vec<ChumskySpanned<Statement>>) -> Self {
@@ -370,13 +389,19 @@ where
                 just(Token::ClassKw)
                     .ignore_then(ident())
                     .then(
+                        just(Token::Less)
+                            .ignore_then(ident())
+                            .labelled("superclass")
+                            .or_not(),
+                    )
+                    .then(
                         method_decl
                             .repeated()
                             .collect::<Vec<_>>()
                             .delimited_by(just(Token::LeftBrace), just(Token::RightBrace)),
                     )
-                    .map_with(|(name, methods), e| {
-                        Statement::class_decl(name, methods).with_span(e.span())
+                    .map_with(|((name, superclass), methods), e| {
+                        Statement::class_decl(name, superclass, methods).with_span(e.span())
                     })
                     .labelled("class")
             });
@@ -525,6 +550,14 @@ mod tests {
                     print "Enjoy your breakfast, " + who + ".";
                 }
             }
+        "#;
+        assert!(parse_stmt(source).is_ok());
+    }
+
+    #[test]
+    fn parses_class_with_superclass() {
+        let source = r#"
+            class Foo < Bar {}
         "#;
         assert!(parse_stmt(source).is_ok());
     }

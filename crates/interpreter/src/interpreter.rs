@@ -62,9 +62,7 @@ mod tests {
         let result = Resolver::new(&mut interpreter).resolve(&statements);
         result.expect("Failed to resolve values");
 
-        let x = interpreter.interpret(statements);
-        dbg!(&x);
-        x
+        interpreter.interpret(statements)
     }
 
     #[test]
@@ -289,6 +287,37 @@ mod tests {
             }
             var foo = Foo();
             print foo.init();
+        "#;
+        assert!(interpret(source).is_ok());
+    }
+
+    #[test]
+    fn interpret_superclass_is_not_defined_returns_error() {
+        let source = r#"
+            class Foo < Bar {}
+        "#;
+        assert!(interpret(source).is_err());
+    }
+
+    #[test]
+    fn interpret_superclass_is_not_a_class_returns_error() {
+        let source = r#"
+            var NotAClass = "I am totally not a class";
+            class Subclass < NotAClass {} // ?!
+        "#;
+        assert!(interpret(source).is_err());
+    }
+
+    #[test]
+    fn interpret_class_with_existing_superclass() {
+        let source = r#"
+            class Bar {
+                speak(n) {
+                    print n;
+                }
+            }
+
+            class Foo < Bar {}
         "#;
         assert!(interpret(source).is_ok());
     }

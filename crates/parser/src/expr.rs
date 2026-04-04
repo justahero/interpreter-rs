@@ -32,7 +32,7 @@ impl From<Spanned<Variable>> for crate::Spanned<Expr> {
     fn from(variable: Spanned<Variable>) -> Self {
         let span = variable.span.into_range();
         let variable = crate::Spanned::new(variable.inner.clone(), span.clone());
-        crate::Spanned::new(Expr::Variable { variable }, span)
+        crate::Spanned::new(Expr::Variable(variable), span)
     }
 }
 
@@ -98,7 +98,7 @@ pub enum Expr {
     /// An unaray expression, e.g. `!1234`
     Unary(Box<UnaryExpr>),
     /// An identifier or variable
-    Variable { variable: crate::Spanned<Variable> },
+    Variable(crate::Spanned<Variable>),
     /// Grouped expression, delimited by parentheses
     Group(Box<GroupExpr>),
     /// An assignment expression
@@ -121,7 +121,7 @@ impl std::fmt::Display for Expr {
             Expr::Binary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Unary(expr) => write!(f, "{}", expr.as_ref()),
             Expr::Logical(expr) => write!(f, "{}", expr.as_ref()),
-            Expr::Variable { variable } => write!(f, "{}", variable),
+            Expr::Variable(variable) => write!(f, "{}", variable),
             Expr::Group(inner) => write!(f, "{}", inner),
             Expr::Assignment(expr) => write!(f, "{}", expr.as_ref()),
             Expr::FnCall(expr) => write!(f, "{}", expr.as_ref()),
@@ -150,9 +150,7 @@ impl Expr {
     }
 
     pub fn ident(variable: Spanned<Variable>) -> Self {
-        Self::Variable {
-            variable: variable.into(),
-        }
+        Self::Variable(variable.into())
     }
 
     pub fn group(expr: Spanned<Expr>) -> Self {

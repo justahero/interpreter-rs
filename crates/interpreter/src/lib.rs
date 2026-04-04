@@ -48,6 +48,8 @@ pub enum Value {
     Callable(Box<dyn LoxCallable>),
     /// A class instance
     Instance(Box<LoxInstance>),
+    /// A specific class
+    Class(Box<LoxClass>),
 }
 
 impl Value {
@@ -59,6 +61,7 @@ impl Value {
             Value::String(_) => String::from("string"),
             Value::Callable(callable) => callable.to_string(),
             Value::Instance(_) => String::from("instance"),
+            Value::Class(klass) => klass.to_string(),
         }
     }
 
@@ -80,6 +83,7 @@ impl std::fmt::Display for Value {
             Value::String(string) => write!(f, "{string}"),
             Value::Callable(callable) => write!(f, "{callable}"),
             Value::Instance(instance) => write!(f, "{instance}"),
+            Value::Class(klass) => write!(f, "{klass}"),
         }
     }
 }

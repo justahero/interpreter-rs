@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use ci_parser::{ForLoopStmt, Statement};
+use ci_parser::{ClassDeclaration, ForLoopStmt, Statement};
 
 use crate::{
     Environment, LoxClass, RuntimeError, Value, evaluate::Evaluate, function::LoxFunction,
@@ -98,35 +98,50 @@ impl Execute for Statement {
                     .borrow()
                     .define(name.as_ref(), Some(Value::callable(function)));
             }
-            Statement::ClassDeclaraion {
-                name: variable,
-                methods,
-            } => {
-                environment.borrow().define(variable.as_ref(), None);
-
-                let methods = methods
-                    .iter()
-                    .map(|method| {
-                        let method_name = method.name.to_string();
-                        let initializer = method_name.eq(LoxClass::INITIALIZER);
-                        (
-                            method_name,
-                            LoxFunction::new(
-                                method.value.clone(),
-                                environment.clone(),
-                                initializer,
-                            ),
-                        )
-                    })
-                    .collect::<HashMap<_, _>>();
-
-                let klass = LoxClass::new(variable.as_ref(), methods);
-                environment
-                    .borrow()
-                    .assign(variable.as_ref(), Value::Callable(Box::new(klass)))
-                    .map_err(|_| RuntimeError::UndefinedIdent(variable.clone()))?;
-            }
+            Statement::ClassDeclaraion(decl) => return decl.execute(environment),
         }
+        Ok(Value::Nil)
+    }
+}
+
+impl Execute for ClassDeclaration {
+    fn execute(&self, environment: Rc<RefCell<Environment>>) -> Result<Value, RuntimeError> {
+        let ClassDeclaration {
+            name,
+            superclass,
+            methods,
+        } = self;
+
+        let superclass = if let Some(superclass) = superclass {
+            let value = superclass.evaluate(environment.clone())?;
+            match value {
+                Value::Class(klass) => Some(klass),
+                _ => return Err(RuntimeError::SuperClassNotAClass(superclass.clone())),
+            }
+        } else {
+            None
+        };
+
+        environment.borrow().define(name.as_ref(), None);
+
+        let methods = methods
+            .iter()
+            .map(|method| {
+                let method_name = method.name.to_string();
+                let initializer = method_name.eq(LoxClass::INITIALIZER);
+                (
+                    method_name,
+                    LoxFunction::new(method.value.clone(), environment.clone(), initializer),
+                )
+            })
+            .collect::<HashMap<_, _>>();
+
+        let klass = LoxClass::new(name.as_ref(), methods, superclass);
+        environment
+            .borrow()
+            .assign(name.as_ref(), Value::Class(Box::new(klass)))
+            .map_err(|_| RuntimeError::UndefinedIdent(name.clone()))?;
+
         Ok(Value::Nil)
     }
 }

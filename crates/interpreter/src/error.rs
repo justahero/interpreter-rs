@@ -84,6 +84,8 @@ pub enum RuntimeError {
     UndefinedIdent(Spanned<Variable>),
     #[error("Undefined property '{}'", _0)]
     UndefinedProperty(String),
+    #[error("Superclass '{}' must be a class", _0)]
+    SuperClassNotAClass(Spanned<Expr>),
     #[error("Unknown error occurred")]
     Unknown,
     /// Generic error, try to use specific errors.
