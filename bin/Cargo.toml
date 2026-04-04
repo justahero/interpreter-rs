@@ -11,7 +11,7 @@ license.workspace = true
 [dependencies]
 anyhow = "1"
 ariadne = "0.6"
-clap = { version = "4.5", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 rustyline = "17.0.2"
 
 ci-interpreter.workspace = true
