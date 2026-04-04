@@ -10,7 +10,6 @@ version.workspace = true
 [dependencies]
 ci-scanner.workspace = true
 chumsky = { version = "0.12", features = ["pratt"] }
-logos = "0.16.1"
 thiserror = "2"
 
 [dev-dependencies]
