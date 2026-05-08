@@ -8,6 +8,6 @@ repository.workspace = true
 version.workspace = true
 
 [dependencies]
-chumsky = "0.12"
+chumsky = "0.13"
 logos = "0.16.1"
 thiserror = "2.0"
