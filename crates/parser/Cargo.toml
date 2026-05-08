@@ -9,7 +9,7 @@ version.workspace = true
 
 [dependencies]
 ci-scanner.workspace = true
-chumsky = { version = "0.12", features = ["pratt"] }
+chumsky = { version = "0.13", features = ["pratt"] }
 thiserror = "2"
 
 [dev-dependencies]
